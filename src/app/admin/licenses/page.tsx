@@ -42,7 +42,7 @@ export default async function AdminLicensesPage({ searchParams }: { searchParams
       <section className="case-panel space-y-3 p-5">
         <h2 className="text-2xl">Stripe и автоматическая выдача</h2>
         <p className="text-sm text-stone-200">{isBeatStripeReady() ? "Онлайн-оплата Stripe включена." : "Онлайн-оплата Stripe пока выключена."} Ключ Stripe: {process.env.STRIPE_SECRET_KEY?.trim() ? "добавлен" : "не добавлен"}. Подтверждения оплаты: {process.env.STRIPE_WEBHOOK_SECRET?.trim() ? "настроены" : "не настроены"}.</p>
-        <p className="text-sm text-stone-300">Добавь ссылку Google Диска в редактировании бита. Тогда покупатель сможет оплатить картой в USD и получить PDF, ссылку и 25 поинтов автоматически.</p>
+        <p className="text-sm text-stone-300">Добавь ссылку на файл или папку любого сервиса либо загрузи ZIP в редактировании бита. Тогда покупатель сможет оплатить картой в USD и получить PDF, файл и 25 поинтов автоматически.</p>
         <Link href="/admin/beats" className="inline-block text-sm text-amber-200 underline">Биты → Edit → Файл бита после покупки</Link>
       </section>
 

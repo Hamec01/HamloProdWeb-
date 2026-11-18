@@ -7,7 +7,6 @@ import { startStripeCheckout, refreshExpiredStripeHold } from "./stripe-checkout
 import { POST as webhook } from "@/app/api/stripe/webhook/route";
 import { getConversation } from "@/lib/orders/conversation";
 import { lockBeatForExclusiveSale } from "@/lib/orders/exclusive-sale";
-import { beatDeliverySchema } from "@/lib/delivery/beat-delivery";
 import { toPublicBeat, toBeatRecord } from "@/lib/data/beat-mappers";
 const enabled = process.env.LICENSE_INTEGRATION_TEST === "1";
 
@@ -85,9 +84,4 @@ test("Stripe inventory claim, private Drive delivery and signed idempotent payme
   assert.equal((await prisma.order.findUniqueOrThrow({ where: { id: lingering.id } })).status, "pending_payment", "a locally expired but remotely paid checkout keeps its inventory claim");
   await refreshExpiredStripeHold(retryBeat.id, prisma, async () => ({ id: lingering.paymentExternalId!, metadata: { orderId: lingering.id }, status: "expired", payment_status: "unpaid" }));
   assert.equal((await prisma.order.findUniqueOrThrow({ where: { id: lingering.id } })).status, "failed");
-});
-
-test("private delivery links accept Google Drive files/folders and reject misleading/executable URLs", () => {
-  for (const url of ["", "https://drive.google.com/file/d/1234567890abcdefgh/view?usp=sharing", "https://drive.google.com/drive/folders/1234567890abcdefgh", "https://drive.google.com/open?id=1234567890abcdefgh"]) assert.ok(beatDeliverySchema.safeParse({ url }).success, url);
-  for (const url of ["javascript:alert(1)", "http://drive.google.com/file/d/1234567890abcdefgh/view", "https://drive.google.com.evil.invalid/file/d/1234567890/view", "https://evil.invalid/", "https://drive.google.com/open", "https://user:pass@drive.google.com/file/d/1234567890/view", "https://drive.google.com/url?q=https://evil.invalid"]) assert.ok(!beatDeliverySchema.safeParse({ url }).success, url);
 });

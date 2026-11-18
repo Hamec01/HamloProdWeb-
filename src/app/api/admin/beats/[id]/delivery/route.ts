@@ -21,7 +21,7 @@ export async function PUT(request: Request, { params }: Context) {
   const guard = await userAdminGuard(request, true); if (!guard.ok) return guard.response;
   const { id: beatId } = await params;
   const input = beatDeliverySchema.safeParse(await request.json().catch(() => null));
-  if (!z.uuid().safeParse(beatId).success || !input.success) return NextResponse.json({ error: "Укажите HTTPS-ссылку на файл или папку Google Диска." }, { status: 400 });
+  if (!z.uuid().safeParse(beatId).success || !input.success) return NextResponse.json({ error: "Укажите HTTP- или HTTPS-ссылку на файл или папку." }, { status: 400 });
   try {
     const beat = await prisma.beat.findUnique({ where: { id: beatId }, select: { id: true, slug: true, archiveKey: true } });
     if (!beat) return NextResponse.json({ error: "Бит не найден." }, { status: 404 });

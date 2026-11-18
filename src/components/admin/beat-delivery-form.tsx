@@ -51,10 +51,10 @@ export function BeatDeliveryForm({ beatId, onSaved, onArchiveAttached }: { beatI
     <p className="text-sm text-stone-300">Сначала сохраните ссылку или загрузите ZIP, затем подтвердите оплату. Покупатель получит файл и PDF в кабинете после подтверждения покупки.</p>
     {!loading ? <p role="status" className={`text-sm ${storedUrl || hasArchive ? "text-amber-200" : "text-stone-400"}`}>{storedUrl || hasArchive ? `Файл готов к выдаче${storedUrl ? " · ссылка сохранена" : ""}${hasArchive ? " · ZIP загружен" : ""}` : "Файл ещё не подготовлен — подтверждение продажи недоступно."}</p> : null}
     <div className="space-y-3">
-      <label htmlFor={fieldId} className="block text-sm">Ссылка на бит после покупки (Google Диск)</label>
-      <input id={fieldId} data-beat-delivery-url type="url" maxLength={4000} value={url} disabled={loading || saving || uploading} onChange={(event) => { setUrl(event.target.value); setError(""); setSaved(false); }} placeholder="https://drive.google.com/file/d/…/view" className="w-full border border-stone-600 bg-black/40 px-3 py-3 text-base text-stone-100" />
-      <p className="text-xs text-stone-400">На Диске включите доступ «Все, у кого есть ссылка». Сама ссылка скрыта до покупки.</p>
-      <button type="button" onClick={() => void save()} disabled={loading || saving || uploading} className="border border-amber-700 bg-amber-950/20 px-4 py-3 text-sm disabled:opacity-50">{loading ? "Загружаем…" : saving ? "Сохраняем…" : "Сохранить ссылку Google Диска"}</button>
+      <label htmlFor={fieldId} className="block text-sm">Ссылка на бит после покупки (любой сервис)</label>
+      <input id={fieldId} data-beat-delivery-url type="url" maxLength={4000} value={url} disabled={loading || saving || uploading} onChange={(event) => { setUrl(event.target.value); setError(""); setSaved(false); }} placeholder="https://disk.yandex.ru/d/…" className="w-full border border-stone-600 bg-black/40 px-3 py-3 text-base text-stone-100" />
+      <p className="text-xs text-stone-400">Подойдёт Яндекс Диск, Google Диск или любая HTTP/HTTPS-ссылка на файл или папку. Откройте доступ по ссылке. Сама ссылка скрыта до покупки.</p>
+      <button type="button" onClick={() => void save()} disabled={loading || saving || uploading} className="border border-amber-700 bg-amber-950/20 px-4 py-3 text-sm disabled:opacity-50">{loading ? "Загружаем…" : saving ? "Сохраняем…" : "Сохранить ссылку"}</button>
       {saved ? <p role="status" className="text-sm text-amber-200">Ссылка сохранена.</p> : null}
     </div>
     <div className="space-y-3 border-t border-stone-700 pt-4">

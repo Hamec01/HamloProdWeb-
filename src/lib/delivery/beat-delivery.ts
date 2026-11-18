@@ -5,11 +5,9 @@ export const beatDeliverySchema = z.object({ url: z.string().trim().max(4000).re
   if (!value) return true;
   try {
     const url = new URL(value);
-    const filePath = /^\/(?:file\/d\/|drive\/(?:u\/\d+\/)?folders\/)[A-Za-z0-9_-]{10,}(?:\/|$)/.test(url.pathname);
-    const legacyPath = /^\/(?:open|uc)$/.test(url.pathname) && /^[A-Za-z0-9_-]{10,}$/.test(url.searchParams.get("id") || "");
-    return url.protocol === "https:" && url.hostname === "drive.google.com" && !url.port && !url.username && !url.password && (filePath || legacyPath);
+    return ["http:", "https:"].includes(url.protocol) && Boolean(url.hostname) && !url.username && !url.password;
   } catch { return false; }
-}, "Укажите ссылку на файл или папку Google Диска.") }).strict();
+}, "Укажите HTTP- или HTTPS-ссылку на файл или папку.") }).strict();
 
 /** Caller holds the beat row lock before recording payment or spending points. */
 export async function preparedBeatDelivery(tx: Prisma.TransactionClient, beatId: string) {
