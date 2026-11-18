@@ -7,6 +7,7 @@ import { MessageText } from "./message-text";
 import { StripePurchaseOption } from "@/components/beats/stripe-purchase-option";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import type { getConversation } from "@/lib/orders/conversation";
+import { downloadContract } from "@/lib/browser/download-contract";
 
 type Conversation = Awaited<ReturnType<typeof getConversation>>;
 const merge = (first: Conversation["messages"], second: Conversation["messages"]) => [...new Map([...first, ...second].map((m) => [m.id, m])).values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
@@ -82,10 +83,13 @@ export function OrderConversation({ initial, role, locale }: { initial: Conversa
       const response = await fetch(path, { method: kind === "release" ? "DELETE" : kind === "delivery" ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, ...(kind === "confirm" ? { body: JSON.stringify({ paymentReceived }) } : kind === "delivery" ? { body: JSON.stringify({ url: deliveryInput }) } : {}) });
       const result = await response.json() as { error?: string; downloadUrl?: string; deliveryMp3Url?: string | null };
       if (!response.ok) { setError(result.error || "Действие не выполнено."); return; }
-      if (result.downloadUrl) setPdfUrl(result.downloadUrl);
+      if (result.downloadUrl) {
+        setPdfUrl(result.downloadUrl);
+        if (kind === "pdf") await downloadContract(result.downloadUrl, orderId);
+      }
       if (kind === "delivery") { deliveryDirty.current = false; setDeliveryInput(result.deliveryMp3Url || ""); setDeliverySaved(true); }
       await refresh();
-    } catch { setError(ru ? "Не удалось связаться с сервером." : "Could not reach the server."); }
+    } catch (error) { setError(error instanceof Error ? error.message : ru ? "Не удалось связаться с сервером." : "Could not reach the server."); }
     finally { setBusy(""); }
   }
   async function loadOlder() {
@@ -139,7 +143,7 @@ export function OrderConversation({ initial, role, locale }: { initial: Conversa
         <button className={buttonClass} disabled={Boolean(busy) || !paymentReceived || !order.hasContract || !order.deliveryReady} onClick={() => void action("confirm")}>{ru ? "Подтвердить покупку и выдать PDF" : "Confirm purchase and issue PDF"}</button>
       </div> : null}
       {order.status === "paid" || order.status === "pending_free_checkout" ? <div className="flex flex-wrap gap-3">
-        {role === "buyer" ? <a href={`/api/contracts/${orderId}/download`} className={buttonClass} target="_blank" rel="noreferrer">{ru ? "Скачать лицензию PDF" : "Download license PDF"}</a> : <button className={buttonClass} disabled={Boolean(busy)} onClick={() => void action("pdf")}>{ru ? "Подготовить PDF" : "Prepare PDF"}</button>}
+        {role === "buyer" ? <a href={`/api/contracts/${orderId}/download`} className={buttonClass}> {ru ? "Скачать лицензию PDF" : "Download license PDF"}</a> : <button className={buttonClass} disabled={Boolean(busy)} onClick={() => void action("pdf")}>{busy === "pdf" ? (ru ? "Скачиваем PDF…" : "Downloading PDF…") : ru ? "Скачать лицензию PDF" : "Download license PDF"}</button>}
         {pdfUrl ? <a className={buttonClass} href={pdfUrl} target="_blank" rel="noreferrer">{ru ? "Скачать PDF" : "Download PDF"}</a> : null}
       </div> : null}
       {order.status === "paid" || order.status === "pending_free_checkout" ? <div className="border-t border-[var(--color-line)] pt-4 space-y-3">

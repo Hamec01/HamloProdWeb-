@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
 import type { AdminBeat } from "@/types/beat";
+import { downloadContract } from "@/lib/browser/download-contract";
 
 type ManualSale = {
   id: string;
@@ -45,6 +46,8 @@ export function AdminLicenseManager({ beats, sales, canCreateSales, deliveryRead
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [pdfLoadingId, setPdfLoadingId] = useState<string | null>(null);
+  const [pdfDownloadedId, setPdfDownloadedId] = useState<string | null>(null);
+  const [pdfError, setPdfError] = useState<{ orderId: string; message: string } | null>(null);
 
   async function createLicense(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -106,18 +109,13 @@ export function AdminLicenseManager({ beats, sales, canCreateSales, deliveryRead
 
   async function getLicensePdf(orderId: string) {
     setPdfLoadingId(orderId);
-    setMessage(null);
-    setDownloadUrl(null);
+    setPdfDownloadedId(null);
+    setPdfError(null);
     try {
-      const response = await fetch(`/api/admin/licenses/${orderId}/pdf`, { method: "POST" });
-      const result = await response.json() as { downloadUrl?: string; error?: string };
-      if (!response.ok || !result.downloadUrl) {
-        setMessage(result.error ?? "Не удалось подготовить PDF.");
-        return;
-      }
-      setDownloadUrl(result.downloadUrl);
-    } catch {
-      setMessage("Не удалось связаться с сервером.");
+      await downloadContract(`/api/admin/licenses/${orderId}/pdf`, orderId);
+      setPdfDownloadedId(orderId);
+    } catch (error) {
+      setPdfError({ orderId, message: error instanceof Error ? error.message : "Не удалось связаться с сервером." });
     } finally {
       setPdfLoadingId(null);
     }
@@ -256,8 +254,10 @@ export function AdminLicenseManager({ beats, sales, canCreateSales, deliveryRead
                       disabled={pdfLoadingId === sale.id}
                       className="underline decoration-dotted disabled:opacity-50"
                     >
-                      {pdfLoadingId === sale.id ? "Готовим..." : sale.hasPdf ? "Скачать / обновить ссылку" : "Сформировать PDF"}
+                      {pdfLoadingId === sale.id ? "Скачиваем PDF..." : sale.hasPdf ? "Скачать PDF" : "Сформировать и скачать PDF"}
                     </button>
+                    {pdfDownloadedId === sale.id ? <p role="status" className="mt-2 text-xs text-amber-200">Скачивание началось. <a href={`/api/admin/licenses/${sale.id}/pdf`} className="underline">Скачать ещё раз</a></p> : null}
+                    {pdfError?.orderId === sale.id ? <p role="alert" className="mt-2 text-xs text-red-300">{pdfError.message}</p> : null}
                   </td>
                 </tr>
               ))}

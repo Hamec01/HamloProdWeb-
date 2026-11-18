@@ -36,7 +36,7 @@ export async function POST(request: Request) {
     revalidatePath("/admin/beats");
     revalidatePath("/beats");
     revalidatePath(`/beats/${result.beatSlug}`);
-    return noStore(result, 201);
+    return noStore({ ...result, downloadUrl: result.pdfReady ? `/api/admin/licenses/${result.orderId}/pdf` : null }, 201);
   } catch (error) {
     const reason = error instanceof Error ? error.message : "UNKNOWN_ERROR";
     if (reason === "BUYER_NOT_FOUND" || reason === "BUYER_EMAIL_MISMATCH") return noStore({ error: "Проверьте выбранный аккаунт и email покупателя." }, 400);

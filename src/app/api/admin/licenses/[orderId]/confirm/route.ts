@@ -16,7 +16,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ ord
   try {
     const result = await confirmManualOrder(orderId);
     revalidatePath("/admin/licenses"); revalidatePath("/beats"); revalidatePath("/profile");
-    return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ ...result, downloadUrl: result.pdfReady ? `/api/admin/licenses/${orderId}/pdf` : null }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     const reason = error instanceof Error ? error.message : "UNKNOWN";
     if (reason === "ORDER_NOT_FOUND") return NextResponse.json({ error: "Заявка не найдена." }, { status: 404 });
