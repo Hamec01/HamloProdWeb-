@@ -10,7 +10,7 @@ import { startStripeCheckout } from "@/lib/payments/stripe-checkout";
 import { isBeatStripeReady } from "@/lib/checkout/config";
 import { toOrderRow, type OrderRow } from "@/lib/orders/order-row";
 
-type BeatPaymentRow = { id: string; title: string; slug: string; price_rub: number | null; price_usd: number };
+type BeatPaymentRow = { id: string; title: string; slug: string; price_rub: number | null; price_usd: number; reservationExpiresAt: string | null; reservationIsOurs: boolean; sold: boolean };
 type ContractPaymentRow = { id: string; html_snapshot: string };
 
 type FreeOrderResult = { kind: "free"; orderId: string; status: "pending_free_checkout" | "paid"; paymentUrl: null };
@@ -43,7 +43,7 @@ export async function getOrderForPayment(orderId: string): Promise<{
   if (!order) throw new Error("ORDER_NOT_FOUND");
 
   const [beat, contract] = await Promise.all([
-    prisma.beat.findUnique({ where: { id: order.beatId }, select: { id: true, title: true, slug: true, priceRub: true, priceUsd: true } }),
+    prisma.beat.findUnique({ where: { id: order.beatId }, select: { id: true, title: true, slug: true, priceRub: true, priceUsd: true, reservationExpiresAt: true, reservationOrderId: true, status: true } }),
     prisma.contract.findUnique({ where: { orderId }, select: { id: true, htmlSnapshot: true } }),
   ]);
 
@@ -51,9 +51,10 @@ export async function getOrderForPayment(orderId: string): Promise<{
 
   const contractRow: ContractPaymentRow | null = contract ? { id: contract.id, html_snapshot: contract.htmlSnapshot } : null;
 
+  const activeReservation = Boolean(beat.reservationExpiresAt && beat.reservationExpiresAt > new Date());
   return {
     order: toOrderRow(order),
-    beat: { id: beat.id, title: beat.title, slug: beat.slug, price_rub: beat.priceRub, price_usd: beat.priceUsd },
+    beat: { id: beat.id, title: beat.title, slug: beat.slug, price_rub: beat.priceRub, price_usd: beat.priceUsd, reservationExpiresAt: activeReservation ? beat.reservationExpiresAt!.toISOString() : null, reservationIsOurs: activeReservation && beat.reservationOrderId === orderId, sold: beat.status === "sold" },
     contract: contractRow,
     contractSnapshotExists: Boolean(contractRow?.html_snapshot?.trim()),
   };

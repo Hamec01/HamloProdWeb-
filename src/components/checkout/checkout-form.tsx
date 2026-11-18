@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { CheckoutActions, checkoutPrimaryClass } from "./checkout-layout";
 import type { LicenseProfileDetails } from "@/lib/account/license-profile";
 import { checkoutFormSchema, type CheckoutFormValues } from "@/lib/validations/checkout";
 
@@ -45,7 +46,7 @@ const copy = {
     langEn: "English",
     acceptLabel: "Я принимаю условия договора об эксклюзивной лицензии на один бит",
     personalDataLabel: "Я даю согласие на обработку персональных данных",
-    submit: "Оформить заказ",
+    submit: "Продолжить к договору",
     generatingPreview: "Формируем договор...",
     genericError: "Ошибка при создании договора. Попробуйте ещё раз.",
     free: "Бесплатно",
@@ -72,7 +73,7 @@ const copy = {
     langEn: "English",
     acceptLabel: "I accept the one-time exclusive beat license terms",
     personalDataLabel: "I consent to the processing of my personal data",
-    submit: "Place Order",
+    submit: "Continue to agreement",
     generatingPreview: "Generating contract...",
     genericError: "Failed to create contract preview. Please try again.",
     free: "Free",
@@ -81,7 +82,7 @@ const copy = {
 
 function fieldClass(hasError: boolean) {
   return [
-    "w-full border px-3 py-2 text-sm bg-[rgba(10,10,10,0.6)] text-[var(--color-paper-100)]",
+    "min-h-12 w-full scroll-mt-40 border px-3 py-3 text-base bg-[rgba(10,10,10,0.6)] text-[var(--color-paper-100)]",
     "placeholder:text-[var(--color-paper-400)] focus:outline-none focus:ring-1",
     hasError
       ? "border-red-500 focus:ring-red-500"
@@ -90,7 +91,7 @@ function fieldClass(hasError: boolean) {
 }
 
 function labelClass() {
-  return "block text-[10px] uppercase tracking-[0.24em] text-[var(--color-paper-400)] mb-1";
+  return "mb-2 block text-sm leading-6 text-stone-200";
 }
 
 function formatUsd(value: number, locale: "ru" | "en", currency: "USD" | "RUB") {
@@ -186,13 +187,14 @@ export function CheckoutForm({
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
       <p className="text-sm text-amber-200">{paymentMethod === "stripe" ? (locale === "ru" ? "Оплата картой через Stripe в USD. После оплаты PDF и ссылка на бит появятся в кабинете." : "Pay by card with Stripe in USD. Your PDF and beat download link appear in your account after payment.") : (locale === "ru" ? "Оплата по договорённости с продавцом через сообщения на сайте." : "Arrange payment with the producer through site messages.")}</p>
       <input type="hidden" {...register("beat_id")} />
+      <input type="hidden" {...register("payment_method")} />
 
-      <section className="rounded-2xl border border-[var(--color-line)] bg-[rgba(15,13,10,0.75)] p-6">
+      <section className="rounded-2xl border border-[var(--color-line)] bg-[rgba(15,13,10,0.75)] p-4 sm:p-6">
         <p className="text-xs uppercase tracking-[0.28em] text-[var(--color-paper-300)]">{t.orderSummary}</p>
-        <p className="mt-3 text-2xl uppercase tracking-[0.06em] text-[var(--color-paper-100)]">
+        <p className="mt-3 break-words text-2xl uppercase tracking-[0.06em] text-[var(--color-paper-100)]">
           CASE #{beatCaseNumber} - {beatTitle}
         </p>
         <p className="mt-4 text-sm text-[var(--color-paper-200)]">{locale === "ru" ? "25 поинтов за оплаченную покупку. 100 поинтов можно обменять на один бесплатный бит." : "Earn 25 points per paid purchase. Exchange 100 points for one free beat."}</p>
@@ -231,14 +233,14 @@ export function CheckoutForm({
         </div>
       </section>
 
-      <section className="rounded-2xl border border-[var(--color-line)] bg-[rgba(15,13,10,0.75)] p-6">
+      <section className="rounded-2xl border border-[var(--color-line)] bg-[rgba(15,13,10,0.75)] p-4 sm:p-6">
         <p className="mb-4 text-xs uppercase tracking-[0.28em] text-[var(--color-paper-300)]">{t.personal}</p>
         <p className="mb-4 text-sm text-stone-300">{locale === "ru" ? "Имя и фамилия, email, страна и город нужны для PDF. Паспортные данные не запрашиваются." : "Your full name, email, country and city are used for the PDF. No passport details are requested."}</p>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={labelClass()}>{t.buyerName}</label>
-            <input {...register("buyer_name")} className={fieldClass(!!errors.buyer_name)} placeholder="-" />
+            <label htmlFor="buyer-name" className={labelClass()}>{t.buyerName}</label>
+            <input id="buyer-name" autoComplete="name" aria-invalid={Boolean(errors.buyer_name)} {...register("buyer_name")} className={fieldClass(!!errors.buyer_name)} placeholder="-" />
             {errors.buyer_name && <p className="mt-1 text-xs text-red-400">{errors.buyer_name.message}</p>}
           </div>
 
@@ -248,41 +250,41 @@ export function CheckoutForm({
           </label>
 
           <div>
-            <label className={labelClass()}>{t.buyerEmail}</label>
-            <input {...register("buyer_email")} type="email" className={fieldClass(!!errors.buyer_email)} placeholder="-" />
+            <label htmlFor="buyer-email" className={labelClass()}>{t.buyerEmail}</label>
+            <input id="buyer-email" autoComplete="email" aria-invalid={Boolean(errors.buyer_email)} {...register("buyer_email")} type="email" className={fieldClass(!!errors.buyer_email)} placeholder="-" />
             {errors.buyer_email && <p className="mt-1 text-xs text-red-400">{errors.buyer_email.message}</p>}
           </div>
 
           <div>
-            <label className={labelClass()}>{t.buyerCountry}</label>
-            <input {...register("buyer_country")} className={fieldClass(!!errors.buyer_country)} placeholder="-" />
+            <label htmlFor="buyer-country" className={labelClass()}>{t.buyerCountry}</label>
+            <input id="buyer-country" autoComplete="country-name" aria-invalid={Boolean(errors.buyer_country)} {...register("buyer_country")} className={fieldClass(!!errors.buyer_country)} placeholder="-" />
             {errors.buyer_country && <p className="mt-1 text-xs text-red-400">{errors.buyer_country.message}</p>}
           </div>
 
           <div>
-            <label className={labelClass()}>{t.buyerCity}</label>
-            <input {...register("buyer_city")} className={fieldClass(!!errors.buyer_city)} placeholder="-" />
+            <label htmlFor="buyer-city" className={labelClass()}>{t.buyerCity}</label>
+            <input id="buyer-city" autoComplete="address-level2" aria-invalid={Boolean(errors.buyer_city)} {...register("buyer_city")} className={fieldClass(!!errors.buyer_city)} placeholder="-" />
             {errors.buyer_city && <p className="mt-1 text-xs text-red-400">{errors.buyer_city.message}</p>}
           </div>
 
           <div>
-            <label className={labelClass()}>{t.buyerPhone}</label>
-            <input {...register("buyer_phone")} type="tel" className={fieldClass(!!errors.buyer_phone)} placeholder="-" />
+            <label htmlFor="buyer-phone" className={labelClass()}>{t.buyerPhone}</label>
+            <input id="buyer-phone" autoComplete="tel" aria-invalid={Boolean(errors.buyer_phone)} {...register("buyer_phone")} type="tel" className={fieldClass(!!errors.buyer_phone)} placeholder="-" />
             {errors.buyer_phone && <p className="mt-1 text-xs text-red-400">{errors.buyer_phone.message}</p>}
           </div>
         </div>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={labelClass()}>{t.licenseType}</label>
-            <select {...register("license_type")} className={fieldClass(!!errors.license_type)}>
+            <label htmlFor="license-type" className={labelClass()}>{t.licenseType}</label>
+            <select id="license-type" {...register("license_type")} className={fieldClass(!!errors.license_type)}>
               <option value="exclusive">{t.licenseExclusive}</option>
             </select>
           </div>
 
           <div>
-            <label className={labelClass()}>{t.contractLang}</label>
-            <select {...register("contract_language")} className={fieldClass(!!errors.contract_language)}>
+            <label htmlFor="contract-language" className={labelClass()}>{t.contractLang}</label>
+            <select id="contract-language" {...register("contract_language")} className={fieldClass(!!errors.contract_language)}>
               <option value="ru">{t.langRu}</option>
               <option value="en">{t.langEn}</option>
             </select>
@@ -292,7 +294,7 @@ export function CheckoutForm({
 
       <label className="flex items-start gap-3 text-sm"><input type="checkbox" {...register("save_profile")} className="mt-1" /><span>{locale === "ru" ? "Сохранить эти данные в профиле для следующих покупок" : "Save these details to my profile for future purchases"}</span></label>
 
-      <section className="space-y-3 rounded-2xl border border-[var(--color-line)] bg-[rgba(15,13,10,0.75)] p-6">
+      <section className="space-y-3 rounded-2xl border border-[var(--color-line)] bg-[rgba(15,13,10,0.75)] p-4 sm:p-6">
         <label className="flex cursor-pointer items-start gap-3">
           <input
             type="checkbox"
@@ -315,16 +317,16 @@ export function CheckoutForm({
       </section>
 
       {serverError && (
-        <p className="rounded border border-red-500/30 bg-red-900/20 px-4 py-2 text-sm text-red-400">{serverError}</p>
+        <p role="alert" className="rounded border border-red-500/30 bg-red-900/20 px-4 py-2 text-sm text-red-400">{serverError}</p>
       )}
 
-      <button
-        type="submit"
-        disabled={isSubmitting}
-        className="w-full border border-[var(--color-line)] py-3 text-sm uppercase tracking-[0.22em] text-[var(--color-paper-100)] transition-colors hover:bg-[rgba(255,255,255,0.05)] disabled:opacity-50"
-      >
-        {isSubmitting ? t.generatingPreview : t.submit}
-      </button>
+      {Object.keys(errors).length > 0 ? <p role="alert" className="text-base leading-7 text-red-300">{locale === "ru" ? "Проверьте отмеченные поля и согласия." : "Please check the highlighted fields and required consents."}</p> : null}
+      <CheckoutActions>
+        <button data-checkout-submit type="submit" disabled={isSubmitting} className={checkoutPrimaryClass}>
+          {isSubmitting ? t.generatingPreview : t.submit}<span aria-hidden="true">→</span>
+        </button>
+        <p className="text-center text-xs leading-5 text-stone-300">{locale === "ru" ? "Сначала проверка договора, затем оплата. Деньги пока не списываются." : "Review the agreement first, then pay. No payment is taken yet."}</p>
+      </CheckoutActions>
     </form>
   );
 }

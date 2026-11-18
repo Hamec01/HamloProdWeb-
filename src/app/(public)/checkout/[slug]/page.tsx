@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { CheckoutForm } from "@/components/checkout/checkout-form";
-import { SectionHeading } from "@/components/ui/section-heading";
+import { CheckoutSteps } from "@/components/checkout/checkout-layout";
 import { prisma } from "@/lib/db/client";
 import { getPublicSessionState } from "@/lib/auth/public-session";
 import { getLocale } from "@/lib/i18n-server";
@@ -52,17 +52,18 @@ export default async function CheckoutPage({
   const market = getMarketContext(provider === "stripe" ? "en" : locale);
   const basePrice = market.currency === "RUB" ? beat.priceRub ?? 2500 : beat.priceUsd;
 
-  const [licenseProfile, loyalty] = await Promise.all([prisma.buyerLicenseProfile.findUnique({ where: { userId: session.userId } }), prisma.loyaltyPoint.findUnique({
+  const [licenseProfile, loyalty, draft] = await Promise.all([prisma.buyerLicenseProfile.findUnique({ where: { userId: session.userId } }), prisma.loyaltyPoint.findUnique({
     where: { userId: session.userId },
     select: { points: true },
-  })
+  }), prisma.order.findFirst({ where: { beatId: beat.id, buyerUserId: session.userId, status: "draft" }, orderBy: { createdAt: "desc" }, select: { buyerName: true, buyerFullName: true, buyerStageName: true, buyerEmail: true, buyerCountry: true, buyerCity: true, buyerPhone: true } })
   ]);
   const points = loyalty?.points ?? 0;
   const discountPercent = getDiscountPercent(points);
   const finalPriceUsd = Math.max(0, Math.round((basePrice * (100 - discountPercent)) / 100));
 
   return (
-    <section className="space-y-8">
+    <section className="mx-auto w-full max-w-2xl space-y-6">
+      <CheckoutSteps current={1} locale={locale} />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <Link
           href={`/beats/${slug}`}
@@ -73,9 +74,9 @@ export default async function CheckoutPage({
         </Link>
       </div>
 
-      <SectionHeading eyebrow={locale === "ru" ? "Лицензия на бит" : "Beat License"} title={locale === "ru" ? "Данные покупателя" : "Buyer Details"} />
+      <div className="space-y-3"><p className="text-sm text-amber-200">{locale === "ru" ? "Шаг 1 из 3" : "Step 1 of 3"}</p><h1 className="text-3xl leading-tight text-stone-100 sm:text-4xl">{locale === "ru" ? "Данные для лицензии" : "Your license details"}</h1><p className="text-base leading-7 text-stone-300">{locale === "ru" ? "Заполните данные. На следующем шаге можно прочитать договор и всё проверить до оплаты." : "Enter your details. On the next step you can read the agreement and review everything before paying."}</p></div>
 
-      <div className="mx-auto max-w-2xl">
+      <div className="mx-auto w-full min-w-0 max-w-2xl">
         <CheckoutForm
           paymentMethod={provider}
           beatId={beat.id}
@@ -87,7 +88,7 @@ export default async function CheckoutPage({
           currency={market.currency}
           availablePoints={points}
           prefillEmail={session.email ?? ""}
-          profileDetails={licenseProfile ? { fullName: licenseProfile.fullName, stageName: licenseProfile.stageName, email: licenseProfile.email, country: licenseProfile.country, city: licenseProfile.city, phone: licenseProfile.phone } : undefined}
+          profileDetails={draft?.buyerName ? { fullName: draft.buyerFullName || draft.buyerName, stageName: draft.buyerStageName || "", email: draft.buyerEmail, country: draft.buyerCountry || "", city: draft.buyerCity || "", phone: draft.buyerPhone || "" } : licenseProfile ? { fullName: licenseProfile.fullName, stageName: licenseProfile.stageName, email: licenseProfile.email, country: licenseProfile.country, city: licenseProfile.city, phone: licenseProfile.phone } : undefined}
           locale={locale as "ru" | "en"}
         />
       </div>

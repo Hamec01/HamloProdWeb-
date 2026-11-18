@@ -1,124 +1,36 @@
 "use client";
+import { useState } from "react";
+import Link from "next/link";
+import { CheckoutActions, checkoutPrimaryClass } from "./checkout-layout";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+type Props = { orderId: string; locale: "ru" | "en"; amountLabel: string; free: boolean };
+type PaymentResponse = { payment_url?: string | null; paymentUrl?: string | null; kind?: "free" | "paid"; error?: string };
 
-type Props = {
-  orderId: string;
-  locale: "ru" | "en";
-  autoStart: boolean;
-};
-
-type PaymentResponse = {
-  payment_url?: string | null;
-  paymentUrl?: string | null;
-  status?: string;
-  kind?: "free" | "paid";
-  error?: string;
-};
-
-async function requestPaymentCreation(orderId: string) {
-  const response = await fetch("/api/payments/create", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ orderId }),
-  });
-
-  const payload = (await response.json().catch(() => null)) as PaymentResponse | null;
-
-  return {
-    ok: response.ok,
-    payload,
-  };
-}
-
-const copy = {
-  ru: {
-    idle: "Готовим безопасное создание платежа на сервере.",
-    loading: "Создаём платёж...",
-    cta: "Создать платёж",
-    retry: "Повторить",
-    zeroAmount: "Бит получен за 100 поинтов. Лицензия доступна в вашем профиле.",
-    missingUrl: "Платёж создан, но URL для редиректа не получен. Проверьте конфигурацию платёжного провайдера и ответ API.",
-    fallbackError: "Не удалось подготовить оплату. Проверьте состояние заказа и конфигурацию платёжного провайдера.",
-  },
-  en: {
-    idle: "Preparing a safe server-side payment creation step.",
-    loading: "Creating payment...",
-    cta: "Create Payment",
-    retry: "Retry",
-    zeroAmount: "Your beat was redeemed for 100 points. The license is available in your profile.",
-    missingUrl: "Payment was prepared, but no redirect URL was returned. Check the payment provider configuration and API response.",
-    fallbackError: "Failed to prepare payment. Check the order state and payment provider configuration.",
-  },
-};
-
-export function PaymentCreatePanel({ orderId, locale, autoStart }: Props) {
-  const t = copy[locale];
-  const attemptedRef = useRef(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [message, setMessage] = useState(t.idle);
-  const [error, setError] = useState<string | null>(null);
-
-  async function runCreatePayment() {
-    setIsLoading(true);
-    setError(null);
-    setMessage(t.loading);
-
+export function PaymentCreatePanel({ orderId, locale, amountLabel, free }: Props) {
+  const ru = locale === "ru";
+  const [loading, setLoading] = useState(false);
+  const [completed, setCompleted] = useState(false);
+  const [error, setError] = useState("");
+  async function pay() {
+    if (loading) return;
+    setLoading(true); setError("");
     try {
-      const { ok, payload } = await requestPaymentCreation(orderId);
-      if (!ok) {
-        setError(payload?.error ?? t.fallbackError);
-        setMessage(t.idle);
-        return;
-      }
-
-      if (payload?.kind === "free") {
-        setMessage(t.zeroAmount);
-        return;
-      }
-
-      const paymentUrl = payload?.payment_url ?? payload?.paymentUrl;
-
-      if (paymentUrl) {
-        window.location.assign(paymentUrl);
-        return;
-      }
-
-      setError(t.missingUrl);
-      setMessage(t.idle);
-    } catch {
-      setError(t.fallbackError);
-      setMessage(t.idle);
-    } finally {
-      setIsLoading(false);
-    }
+      const response = await fetch("/api/payments/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId }) });
+      const result = await response.json().catch(() => null) as PaymentResponse | null;
+      if (!response.ok) throw Error(result?.error || (ru ? "Не удалось открыть оплату. Повторите попытку или напишите продавцу." : "Could not open payment. Please retry or message the producer."));
+      if (result?.kind === "free") { setCompleted(true); return; }
+      const url = result?.payment_url ?? result?.paymentUrl;
+      if (!url) throw Error(ru ? "Ссылка на оплату пока недоступна. Повторите попытку или напишите продавцу." : "The payment link is unavailable. Please retry or message the producer.");
+      window.location.assign(url);
+    } catch (error) { setError(error instanceof Error ? error.message : ru ? "Нет связи с сервером. Повторите попытку." : "Could not reach the server. Please retry."); }
+    finally { setLoading(false); }
   }
-
-  const autoStartPayment = useEffectEvent(() => {
-    void runCreatePayment();
-  });
-
-  useEffect(() => {
-    if (!autoStart || attemptedRef.current) {
-      return;
-    }
-
-    attemptedRef.current = true;
-    autoStartPayment();
-  }, [autoStart]);
-
-  return (
-    <div className="space-y-4 rounded-2xl border border-[var(--color-line)] bg-[rgba(15,13,10,0.75)] p-6">
-      <p className="text-sm leading-7 text-[var(--color-paper-200)]">{message}</p>
-
-      {error ? (
-        <p className="rounded border border-red-500/30 bg-red-900/20 px-4 py-2 text-sm text-red-300">{error}</p>
-      ) : null}
-
-      <Button type="button" onClick={() => void runCreatePayment()} disabled={isLoading}>
-        {isLoading ? t.loading : error ? t.retry : t.cta}
-      </Button>
-    </div>
-  );
+  return <div className="space-y-4">
+    <p className="text-base leading-7 text-stone-300">{completed ? (ru ? "Бит получен. Файл и PDF лицензии доступны в заказе." : "Your beat is ready. Find the file and PDF license in your order.") : free ? (ru ? "Нажмите кнопку ниже, чтобы обменять 100 поинтов на бит." : "Use the button below to exchange 100 points for this beat.") : ru ? "По кнопке ниже откроется защищённая страница оплаты. После подтверждения оплаты бит и лицензия появятся в кабинете." : "The button below opens the secure payment page. After payment, your beat and license will appear in your account."}</p>
+    {error ? <div role="alert" className="space-y-3 rounded-xl border border-red-500/50 bg-red-950/30 p-4 text-base leading-7 text-red-100"><p>{error}</p><Link href={`/orders/${orderId}#order-message`} className="inline-block underline">{ru ? "Написать продавцу" : "Message the producer"}</Link></div> : null}
+    <CheckoutActions>
+      {completed ? <Link className={checkoutPrimaryClass} href={`/orders/${orderId}`}>{ru ? "Открыть файл и лицензию" : "Open file and license"}</Link> : <button data-payment-submit type="button" onClick={() => void pay()} disabled={loading} className={checkoutPrimaryClass}>{loading ? (ru ? "Открываем оплату…" : "Opening payment…") : free ? (ru ? "Получить бит за 100 поинтов" : "Get beat for 100 points") : `${ru ? "Оплатить" : "Pay"} ${amountLabel}`}</button>}
+      <p className="text-center text-xs leading-5 text-stone-300">{free ? (ru ? "Без списания денег с карты." : "No card payment.") : ru ? "Данные карты вводятся на странице платёжного сервиса." : "Enter your card details on the payment provider’s page."}</p>
+    </CheckoutActions>
+  </div>;
 }

@@ -1,100 +1,41 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { PaymentCreatePanel } from "@/components/checkout/payment-create-panel";
-import { SectionHeading } from "@/components/ui/section-heading";
+import { BeatReservation } from "@/components/checkout/beat-reservation";
+import { ManualPaymentPanel } from "@/components/checkout/manual-payment-panel";
+import { CheckoutSteps, checkoutSecondaryClass } from "@/components/checkout/checkout-layout";
 import { getPublicSessionState } from "@/lib/auth/public-session";
 import { getLocale } from "@/lib/i18n-server";
 import { getOrderForPayment } from "@/lib/payments/create";
 import { formatMarketMoney } from "@/lib/market";
-import { resolveOrderBasePrice, resolveOrderCurrency, resolveOrderFinalPrice } from "@/lib/orders/pricing";
+import { resolveOrderCurrency, resolveOrderFinalPrice } from "@/lib/orders/pricing";
 
-export default async function CheckoutPaymentPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ orderId: string }>;
-  searchParams: Promise<{ start?: string }>;
-}) {
+export default async function CheckoutPaymentPage({ params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
-  const { start } = await searchParams;
   const [locale, session] = await Promise.all([getLocale(), getPublicSessionState()]);
-
-
-  if (!session.isAuthenticated) {
-    redirect(`/auth?next=${encodeURIComponent(`/checkout/payment/${orderId}`)}`);
-  }
-
+  if (!session.isAuthenticated) redirect(`/auth?next=${encodeURIComponent(`/checkout/payment/${orderId}`)}`);
   let paymentData: Awaited<ReturnType<typeof getOrderForPayment>>;
-  try {
-    paymentData = await getOrderForPayment(orderId);
-  } catch {
-    notFound();
-  }
-
+  try { paymentData = await getOrderForPayment(orderId); } catch { notFound(); }
   const { order, beat, contractSnapshotExists } = paymentData;
-  if (order.provider === "contact") redirect(`/orders/${order.id}`);
-  const currency = resolveOrderCurrency(order);
-  const basePrice = resolveOrderBasePrice(order);
+  if (["paid", "pending_free_checkout"].includes(order.status) || beat.sold) redirect(`/orders/${order.id}`);
+  if (!contractSnapshotExists || !order.terms_accepted_at || !order.personal_data_consent_at) redirect(`/checkout/${beat.slug}?payment=${order.provider === "stripe" ? "stripe" : "contact"}`);
+  const ru = locale === "ru";
   const finalPrice = resolveOrderFinalPrice(order);
-  const autoStart = start === "1" && order.status === "draft";
-
-  return (
-    <section className="space-y-8">
-      <Link
-        href={`/checkout/preview/${orderId}`}
-        className="inline-flex items-center gap-2 border border-[var(--color-line)] px-4 py-2 text-sm uppercase tracking-[0.18em] text-[var(--color-paper-200)] transition-colors hover:bg-[rgba(255,255,255,0.04)]"
-      >
-        <ArrowLeft size={14} />
-        {locale === "ru" ? "Назад к договору" : "Back to Contract"}
-      </Link>
-
-      <SectionHeading
-        eyebrow={locale === "ru" ? "Оплата" : "Payment"}
-        title={locale === "ru" ? "Проверка заказа перед созданием платежа" : "Review Order Before Creating Payment"}
-        description={
-          locale === "ru"
-            ? "Платёж создаётся на сервере после проверки заказа и snapshot договора."
-            : "Payment is created server-side after validating the order and contract snapshot."
-        }
-      />
-
-      <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-        <article className="rounded-2xl border border-[var(--color-line)] bg-[rgba(15,13,10,0.75)] p-6">
-          <p className="text-xs uppercase tracking-[0.28em] text-[var(--color-paper-300)]">
-            {locale === "ru" ? "Сводка заказа" : "Order Summary"}
-          </p>
-          <div className="mt-4 space-y-3 text-sm text-[var(--color-paper-200)]">
-            <p><span className="text-[var(--color-paper-400)]">Beat:</span> {beat.title}</p>
-            <p><span className="text-[var(--color-paper-400)]">Email:</span> {order.buyer_email}</p>
-            <p><span className="text-[var(--color-paper-400)]">License:</span> {locale === "ru" ? "Эксклюзивная лицензия, один покупатель" : "One-time exclusive license"}</p>
-            <p><span className="text-[var(--color-paper-400)]">Base:</span> {formatMarketMoney(basePrice, currency, locale as "ru" | "en")}</p>
-            <p><span className="text-[var(--color-paper-400)]">Discount:</span> {order.discount_percent}%</p>
-            <p><span className="text-[var(--color-paper-400)]">Final:</span> {formatMarketMoney(finalPrice, currency, locale as "ru" | "en")}</p>
-            <p><span className="text-[var(--color-paper-400)]">Currency:</span> {currency}</p>
-            <p><span className="text-[var(--color-paper-400)]">Status:</span> {order.status}</p>
-          </div>
-        </article>
-
-        <article className="rounded-2xl border border-[var(--color-line)] bg-[rgba(15,13,10,0.75)] p-6">
-          <p className="text-xs uppercase tracking-[0.28em] text-[var(--color-paper-300)]">
-            {locale === "ru" ? "Состояние договора" : "Contract State"}
-          </p>
-          <div className="mt-4 space-y-3 text-sm text-[var(--color-paper-200)]">
-            <p>
-              {contractSnapshotExists
-                ? locale === "ru"
-                  ? "Snapshot договора найден и готов к использованию для оплаты и будущего PDF."
-                  : "The contract snapshot exists and is ready for payment and future PDF generation."
-                : locale === "ru"
-                  ? "Snapshot договора отсутствует. Платёжный шаг будет отклонён сервером до исправления."
-                  : "The contract snapshot is missing. The payment step will be rejected by the server until fixed."}
-            </p>
-          </div>
-        </article>
-      </div>
-
-      <PaymentCreatePanel orderId={orderId} locale={locale as "ru" | "en"} autoStart={autoStart} />
-    </section>
-  );
+  const total = formatMarketMoney(finalPrice, resolveOrderCurrency(order), locale);
+  const free = finalPrice === 0 && order.discount_percent === 100;
+  const manual = order.provider === "contact" && !free;
+  return <section className="mx-auto w-full max-w-2xl space-y-6">
+    <CheckoutSteps current={3} locale={locale} />
+    <div className="space-y-3">
+      <p className="text-sm text-amber-200">{ru ? "Шаг 3 из 3" : "Step 3 of 3"}</p>
+      <h1 className="text-3xl leading-tight text-stone-100 sm:text-4xl">{free ? (ru ? "Получите бит за поинты" : "Redeem your beat") : manual ? (ru ? "Оплата через продавца" : "Pay through the producer") : ru ? "Оплата картой" : "Pay by card"}</h1>
+    </div>
+    <article className="space-y-4 rounded-xl border border-stone-600 bg-stone-950/70 p-5">
+      <h2 className="break-words text-2xl text-stone-100">{beat.title}</h2>
+      <div className="flex flex-wrap items-end justify-between gap-3"><span className="text-base text-stone-300">{free ? (ru ? "Списать поинтов" : "Points to redeem") : ru ? "К оплате" : "Total due"}</span><strong className="text-3xl text-amber-200">{free ? "100" : total}</strong></div>
+      <p className="break-all text-sm leading-6 text-stone-300">{ru ? "PDF и ссылка на бит придут на" : "Your PDF and beat link will be emailed to"} {order.buyer_email}</p>
+      <Link href={`/checkout/preview/${order.id}`} className={checkoutSecondaryClass}>{ru ? "Ещё раз посмотреть договор" : "Review agreement again"}</Link>
+    </article>
+    {manual ? <ManualPaymentPanel orderId={orderId} locale={locale} reservationExpiresAt={beat.reservationExpiresAt} reservationIsOurs={beat.reservationIsOurs} /> : <>{order.status === "draft" && !free ? <BeatReservation orderId={orderId} locale={locale} reservationExpiresAt={beat.reservationExpiresAt} reservationIsOurs={beat.reservationIsOurs} /> : null}<PaymentCreatePanel orderId={orderId} locale={locale} amountLabel={total} free={free} /></>}
+  </section>;
 }
