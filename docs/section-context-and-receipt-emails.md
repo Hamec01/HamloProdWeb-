@@ -40,3 +40,27 @@ passed; three pre-existing hook-dependency warnings remain in reaction/feedback
 components. No real payment or email was sent by verification. Email provider
 responses were simulated; real inbox delivery was not tested. Public Resend DKIM
 and sending-domain DNS records exist for hamloprod.org.
+
+## Publication
+
+Application commit `6f30a19` was built with production settings and published as
+`dpl_5YvRnhmEWoUbAyAnaxuh3ioyvhkH`
+(`https://hamlo-prod-qbpxoagoj-inkeritm-4372s-projects.vercel.app`). The primary
+migration succeeded and all four runtime table privileges were verified. Both
+production alias mappings completed.
+
+Staged and canonical HTTP checks passed for VST navigation, generic auth,
+remembered-section redirects, the explicit selector in both languages, retained
+VST cabinet return destinations and protected admin PDF/email APIs. Existing
+catalogue, private-file and unsigned-webhook checks also passed. A real anonymous
+browser on hamloprod.org verified logo context, the exact VST sign-in return
+anchor, root restoration, the three-section chooser, beat navigation and the
+320px layout, with no JavaScript errors. The deployment error/fatal log scan
+returned no entries.
+
+The QA server was stopped, its private PDF fixture object was deleted, and the
+isolated `hamloprod_navigation_test` database was dropped. Production account,
+order and point data were not fabricated for verification. Real inbox delivery
+remains untested; no existing buyer was automatically emailed during publication.
+
+Source checkout: `/home/deploy/projects/hamloprod-web-worktrees/license-maker`.
