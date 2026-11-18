@@ -1,9 +1,14 @@
 import { LanguageGateway } from "@/components/landing/language-gateway";
 import { SplitSectorLogo } from "@/components/landing/split-sector-logo";
 import { getLocale } from "@/lib/i18n-server";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { SECTION_COOKIE, parseSection, sectionHome } from "@/lib/navigation/sections";
 
-export default async function HomePage() {
-  const locale = await getLocale();
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ sections?: string }> }) {
+  const [locale, store, query] = await Promise.all([getLocale(), cookies(), searchParams]);
+  const section = parseSection(store.get(SECTION_COOKIE)?.value);
+  if (section && query.sections !== "1") redirect(sectionHome(section, locale));
 
   return (
     <>
@@ -17,8 +22,8 @@ export default async function HomePage() {
           </h1>
           <p className="mx-auto max-w-2xl text-sm leading-7 text-[var(--color-paper-200)]">
             {locale === "ru"
-              ? "Архив битов, VST, HaM Hamilio и артисты — раздельно и без лишнего хаоса."
-              : "Beats Archive, VST, HaM Hamilio, and Artists — separated cleanly without cross-over noise."}
+              ? "Биты для твоих релизов, VST для создания музыки и музыка HaM Hamilio."
+              : "Beats for your releases, VST plugins for production and music by HaM Hamilio."}
           </p>
         </div>
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { currentAuthHref } from "@/lib/navigation/sections";
+
 import { Download } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -54,7 +56,7 @@ export function TrackDownloadButton({
     }
 
     if (!isAuthenticated) {
-      router.push(`/auth?next=/tracks`);
+      router.push(currentAuthHref());
       return;
     }
 

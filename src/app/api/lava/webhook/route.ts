@@ -1,3 +1,4 @@
+import { sendOrderReceipt } from "@/lib/contracts/receipt-email";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/client";
 import {
@@ -97,7 +98,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Beat is no longer available; payment requires manual reconciliation." }, { status: 409 });
     }
 
-    if (nextStatus === "paid") await ensureOrderLicense(current.id);
+    if (nextStatus === "paid") { await ensureOrderLicense(current.id); await sendOrderReceipt(current.id); }
 
     if (result === "duplicate") {
       return NextResponse.json({ ok: true, orderId: current.id, status: current.status, idempotent: true });

@@ -1,5 +1,7 @@
 "use client";
 
+import { currentAuthHref } from "@/lib/navigation/sections";
+
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -88,7 +90,7 @@ export function LoyaltyPurchasePanel({
 
   const handlePurchase = async () => {
     if (!isAuthenticated) {
-      router.push(`/auth?next=/beats`);
+      router.push(currentAuthHref());
       return;
     }
 

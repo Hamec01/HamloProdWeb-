@@ -457,6 +457,7 @@ model Order {
   updatedAt            DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   contract Contract?
+  receiptEmails OrderReceiptEmail[]
   messages OrderMessage[]
   heldBeats Beat[] @relation("HeldBeatOrder")
   buyerLastReadAt DateTime? @map("buyer_last_read_at") @db.Timestamptz(6)
@@ -473,6 +474,26 @@ model Order {
   @@index([deliveryArchiveKey])
   @@index([provider, status, adminArchivedAt, createdAt])
   @@map("orders")
+}
+
+/// Private, immutable mail payload plus delivery state. Never exposed to buyers.
+model OrderReceiptEmail {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId String @map("order_id") @db.Uuid
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  dedupeKey String @unique @map("dedupe_key")
+  payload Json
+  status String @default("pending")
+  attempts Int @default(0)
+  claimedAt DateTime? @map("claimed_at") @db.Timestamptz(6)
+  firstAttemptAt DateTime? @map("first_attempt_at") @db.Timestamptz(6)
+  sentAt DateTime? @map("sent_at") @db.Timestamptz(6)
+  providerId String? @map("provider_id")
+  errorCode String? @map("error_code")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  @@index([orderId, createdAt])
+  @@index([status, createdAt])
+  @@map("order_receipt_emails")
 }
 
 /// One contract per order — the HTML snapshot shown at checkout and the optional

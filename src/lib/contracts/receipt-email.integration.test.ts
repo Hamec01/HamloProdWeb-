@@ -1,0 +1,34 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { prisma } from "@/lib/db/client";
+import { sendOrderReceipt } from "./receipt-email";
+const enabled = process.env.RECEIPT_INTEGRATION_TEST === "1";
+test("paid receipt: concurrent retries, frozen payload, explicit resend and provider failure recovery", { skip: !enabled }, async (t) => {
+  assert.equal(new URL(process.env.DATABASE_URL!).pathname, "/hamloprod_navigation_test");
+  const tag = randomUUID();
+  const beat = await prisma.beat.create({ data: { title: "Receipt QA", slug: `receipt-${tag}`, caseNumber: `MAIL-${tag}`, genre: "trap", priceUsd: 20, priceRub: 2000 } });
+  const order = await prisma.order.create({ data: { beatId: beat.id, buyerEmail: "receipt@example.invalid", status: "paid", basePriceUsd: 20, finalPriceUsd: 20, deliveryMp3Url: "https://disk.yandex.ru/d/fixture" } });
+  t.after(async () => { await prisma.order.delete({ where: { id: order.id } }); await prisma.beat.delete({ where: { id: beat.id } }); await prisma.$disconnect(); });
+  let sends = 0, pdfs = 0, fail = false;
+  const bodies: string[] = [], keys: string[] = [];
+  const deps = { db: prisma, apiKey: "fixture-only", pdfDownload: async () => { pdfs++; return new Response("%PDF-fixture"); }, fetchImpl: (async (_url, options) => {
+    sends++; bodies.push(String(options?.body)); keys.push(new Headers(options?.headers).get("Idempotency-Key")!);
+    return fail ? new Response("{}", { status: 429 }) : Response.json({ id: `fixture-${sends}` });
+  }) as typeof fetch };
+  const initial = await Promise.all([sendOrderReceipt(order.id, "automatic", deps), sendOrderReceipt(order.id, "automatic", deps)]);
+  assert.ok(initial.some((result) => result.status === "sent")); assert.equal(sends, 1);
+  assert.equal((await sendOrderReceipt(order.id, "automatic", deps)).status, "sent"); assert.equal(sends, 1);
+  const firstPayload = JSON.parse(bodies[0]); assert.deepEqual(firstPayload.to, [order.buyerEmail]); assert.equal(Buffer.from(firstPayload.attachments[0].content, "base64").toString(), "%PDF-fixture");
+  fail = true;
+  assert.equal((await sendOrderReceipt(order.id, "explicit-resend", deps)).status, "failed");
+  assert.equal((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).status, "paid");
+  await prisma.beat.update({ where: { id: beat.id }, data: { title: "Changed later" } });
+  const frozenPdfs = pdfs;
+  fail = false;
+  assert.equal((await sendOrderReceipt(order.id, "explicit-resend", deps)).status, "sent"); assert.equal(pdfs, frozenPdfs);
+  assert.equal(bodies[1], bodies[2]); assert.equal(keys[1], keys[2]); assert.notEqual(keys[0], keys[1]);
+  await prisma.order.update({ where: { id: order.id }, data: { status: "draft" } });
+  assert.equal((await sendOrderReceipt(order.id, "unpaid-attempt", deps)).errorCode, "ORDER_NOT_PAID");
+  assert.equal(sends, 3); assert.equal(await prisma.orderReceiptEmail.count({ where: { orderId: order.id } }), 2);
+});

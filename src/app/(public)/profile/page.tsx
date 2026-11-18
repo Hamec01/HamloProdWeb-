@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ProfileNavigation } from "@/components/auth/profile-navigation";
 import { LicenseProfileForm } from "@/components/auth/license-profile-form";
 import type { Prisma } from "@prisma/client";
 import { redirect } from "next/navigation";
@@ -29,12 +30,29 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const [locale, session] = await Promise.all([getLocale(), getPublicSessionState()]);
   const t = dictionary[locale];
 
-  if (!session.isAuthenticated || !session.userId) {
-    redirect(`/auth?next=${encodeURIComponent("/profile")}`);
-  }
-
   const query = await searchParams;
-  const tab = ["purchases", "requests", "points", "details"].includes(query.tab || "") ? query.tab! : "overview";
+  if (!session.isAuthenticated || !session.userId) {
+    const destination = `/profile${query.tab ? `?tab=${encodeURIComponent(query.tab)}` : ""}`;
+    redirect(`/auth?next=${encodeURIComponent(destination)}`);
+  }
+  const tab = ["purchases", "requests", "points", "details", "vst"].includes(query.tab || "") ? query.tab! : "overview";
+  if (tab === "vst") return <section className="space-y-8">
+    <SectionHeading eyebrow="HamloProd" title={locale === "ru" ? "Мои VST" : "My VST"} description={locale === "ru" ? "Скачивания и обновления плагинов." : "Plugin downloads and updates."} />
+    <ProfileNavigation tab={tab} locale={locale} />
+    <div className="grid gap-5 md:grid-cols-2">
+      <article className="case-panel space-y-4 p-6">
+        <h2 className="text-3xl">HPDG 808</h2>
+        <p className="text-sm text-stone-300">{locale === "ru" ? "Бесплатный 808-синтезатор. Установщик и актуальная версия доступны на странице плагина." : "A free 808 synthesizer. Get the installer and latest version on the plugin page."}</p>
+        <Link className="inline-block text-amber-200 underline" href={`/${locale}/vst/hpdg808#download`}>{locale === "ru" ? "Скачать HPDG 808" : "Download HPDG 808"}</Link>
+      </article>
+      <article className="case-panel space-y-4 p-6">
+        <h2 className="text-3xl">HPDG</h2>
+        <p className="text-sm text-stone-300">{locale === "ru" ? "Скачай установщик или обновление с лицензионным ключом из письма о покупке." : "Download the installer or update with the license key from your purchase email."}</p>
+        <Link className="inline-block text-amber-200 underline" href={`/hpdg/download?lang=${locale}`}>{locale === "ru" ? "Скачать по ключу" : "Download with a key"}</Link>
+      </article>
+    </div>
+    <Link className="inline-block text-sm underline" href={`/${locale}/vst`}>{locale === "ru" ? "Все VST-плагины →" : "All VST plugins →"}</Link>
+  </section>;
   const paidStatuses = ["paid", "pending_free_checkout"];
   const orderWhere: Prisma.OrderWhereInput = { buyerUserId: session.userId, ...(tab === "purchases" ? { status: { in: paidStatuses } } : tab === "requests" ? { status: { notIn: paidStatuses } } : {}) };
   const requested = Number(query.page);
@@ -78,10 +96,12 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   return (
     <section className="space-y-10">
       <SectionHeading eyebrow={t.buyerAccount} title={t.profileTitle} description={t.profileDesc} />
-      <nav aria-label={locale === "ru" ? "Разделы кабинета" : "Account sections"} className="flex flex-wrap gap-3">
-        {[["overview", locale === "ru" ? "Обзор" : "Overview"], ["purchases", locale === "ru" ? "Купленные биты" : "Purchased beats"], ["requests", locale === "ru" ? "Заявки и оплата" : "Requests and payments"], ["points", locale === "ru" ? "Мои поинты" : "My points"], ["details", locale === "ru" ? "Данные для лицензии" : "License details"]].map(([value, label]) => <Link key={value} href={value === "overview" ? "/profile" : `/profile?tab=${value}`} aria-current={tab === value ? "page" : undefined} className={`border px-4 py-3 text-sm ${tab === value ? "border-amber-500 bg-amber-950/30 text-amber-200" : "border-stone-600 text-stone-300 hover:border-amber-600"}`}>{label}</Link>)}
-      </nav>
+      <ProfileNavigation tab={tab} locale={locale} />
 
+      {tab === "overview" ? <div className="grid gap-5 md:grid-cols-2">
+        <Link href="/profile?tab=purchases" className="case-panel space-y-3 p-6 hover:border-amber-700"><h2 className="text-2xl">{locale === "ru" ? "Мои биты" : "My beats"}</h2><p className="text-sm text-stone-300">{locale === "ru" ? "Купленные биты, файлы и лицензии PDF." : "Purchased beats, files and PDF licenses."}</p></Link>
+        <Link href="/profile?tab=vst" className="case-panel space-y-3 p-6 hover:border-amber-700"><h2 className="text-2xl">{locale === "ru" ? "Мои VST" : "My VST"}</h2><p className="text-sm text-stone-300">{locale === "ru" ? "Скачивания и обновления плагинов." : "Plugin downloads and updates."}</p></Link>
+      </div> : null}
       {tab === "details" ? <LicenseProfileForm locale={locale} initial={licenseProfile ? { fullName: licenseProfile.fullName, stageName: licenseProfile.stageName, email: licenseProfile.email, country: licenseProfile.country, city: licenseProfile.city, phone: licenseProfile.phone } : { fullName: "", stageName: "", email: session.email || "", country: "", city: "", phone: "" }} /> : null}
 
       {tab === "overview" ? (<article id="messages" className="rounded-2xl border border-[var(--color-line)] bg-[rgba(15,13,10,0.75)] p-6">
@@ -90,7 +110,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         <Link href="/profile/messages" className="mt-4 inline-block border border-stone-600 px-4 py-3 text-sm underline">{locale === "ru" ? "Открыть личную переписку" : "Open private messages"}</Link>
       </article>) : null}
 
-      {tab === "overview" || tab === "points" ? (<article id="points" className="rounded-2xl border border-[var(--color-line)] bg-[rgba(15,13,10,0.75)] p-6">
+      {tab === "points" ? (<article id="points" className="rounded-2xl border border-[var(--color-line)] bg-[rgba(15,13,10,0.75)] p-6">
         <h3 className="text-xs uppercase tracking-[0.28em] text-[var(--color-paper-300)]">{locale === "ru" ? "Поинты: 25 за покупку, 100 за бесплатный бит" : "Points: 25 per purchase, 100 per free beat"}</h3>
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
           <div className="rounded-xl border border-[var(--color-line)] bg-[rgba(10,10,10,0.45)] p-4">
@@ -115,7 +135,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         </div> : null}
       </article>) : null}
 
-      {tab === "overview" || tab === "purchases" || tab === "requests" ? (<article id="purchases" className="rounded-2xl border border-[var(--color-line)] bg-[rgba(15,13,10,0.75)] p-6">
+      {tab === "purchases" || tab === "requests" ? (<article id="purchases" className="rounded-2xl border border-[var(--color-line)] bg-[rgba(15,13,10,0.75)] p-6">
         <h3 className="text-xs uppercase tracking-[0.28em] text-[var(--color-paper-300)]">{locale === "ru" ? (tab === "purchases" ? "Купленные биты" : tab === "requests" ? "Заявки и оплата" : "Мои биты и заявки") : (tab === "purchases" ? "Purchased beats" : tab === "requests" ? "Requests and payments" : "My Beats and Requests")}</h3>
         <div className="mt-4 space-y-3">
           {orders.length === 0 ? <p className="text-sm text-[var(--color-paper-300)]">{t.profileNoPurchases}</p> : null}
@@ -170,7 +190,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         </nav> : null}
       </article>) : null}
 
-      {tab === "overview" ? (<article id="ratings" className="rounded-2xl border border-[var(--color-line)] bg-[rgba(15,13,10,0.75)] p-6">
+      {tab === "purchases" ? (<article id="ratings" className="rounded-2xl border border-[var(--color-line)] bg-[rgba(15,13,10,0.75)] p-6">
         <h3 className="text-xs uppercase tracking-[0.28em] text-[var(--color-paper-300)]">{t.profileRatingsTitle}</h3>
         <div className="mt-4 space-y-3">
           {ratingRows.length === 0 ? <p className="text-sm text-[var(--color-paper-300)]">{t.profileNoRatings}</p> : null}

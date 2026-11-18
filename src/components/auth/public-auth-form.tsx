@@ -1,22 +1,26 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { type Locale } from "@/lib/i18n";
+import { authReturnPath, type SiteSection } from "@/lib/navigation/sections";
 
 export function PublicAuthForm({
   isAuthenticated,
   email,
   locale,
+  rememberedSection,
 }: {
   isAuthenticated: boolean;
   email: string | null;
   locale: Locale;
+  rememberedSection: SiteSection | null;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextPath = searchParams.get("next") || "/tracks";
+  const nextPath = authReturnPath(searchParams.get("next"), rememberedSection, locale);
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [formState, setFormState] = useState({ email: "", password: "" });
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -25,9 +29,9 @@ export function PublicAuthForm({
   const copy =
     locale === "ru"
       ? {
-          heading: "Бесплатный MP3 доступ",
-          note: "Зарегистрированные пользователи могут бесплатно скачивать MP3 релизы. Все скачивания логируются в админке.",
-          alreadyIn: `Вход уже выполнен как ${email}. Можешь вернуться к трекам и скачать доступный MP3.`,
+          heading: "Вход / Регистрация",
+          note: "Один аккаунт для битов, VST и музыки. После входа ты вернёшься на исходную страницу.",
+          alreadyIn: `Вход уже выполнен как ${email}.`,
           login: "Вход",
           signUp: "Регистрация",
           password: "Пароль",
@@ -39,9 +43,9 @@ export function PublicAuthForm({
             "Вход через Google временно недоступен. Если ты регистрировался через Google — напиши в поддержку, доступ восстановят вручную.",
         }
       : {
-          heading: "Free MP3 Access",
-          note: "Registered users can download MP3 releases for free. All downloads are logged in admin.",
-          alreadyIn: `You are already signed in as ${email}. You can return to tracks and download available MP3 files.`,
+          heading: "Sign in / Register",
+          note: "One account for beats, VST and music. After signing in, you will return to your original page.",
+          alreadyIn: `You are already signed in as ${email}.`,
           login: "Login",
           signUp: "Sign Up",
           password: "Password",
@@ -56,7 +60,7 @@ export function PublicAuthForm({
   return (
     <section className="case-panel mx-auto max-w-xl space-y-6 p-6">
       <div>
-        <p className="text-xs uppercase tracking-[0.24em] text-[var(--color-paper-400)]">Public Auth</p>
+        <p className="text-xs uppercase tracking-[0.24em] text-[var(--color-paper-400)]">HamloProd</p>
         <h1 className="mt-2 font-sans text-5xl uppercase tracking-[0.06em]">{copy.heading}</h1>
         <p className="mt-4 text-sm leading-7 text-[var(--color-paper-200)]">{copy.note}</p>
       </div>
@@ -64,6 +68,7 @@ export function PublicAuthForm({
       {isAuthenticated ? (
         <div className="border border-[var(--color-line)] bg-[rgba(255,255,255,0.03)] p-4 text-sm text-[var(--color-paper-200)]">
           {copy.alreadyIn}
+          <Link href={nextPath} className="mt-4 block text-amber-200 underline">{locale === "ru" ? "Продолжить" : "Continue"}</Link>
         </div>
       ) : (
         <form

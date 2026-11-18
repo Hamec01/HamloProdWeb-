@@ -11,6 +11,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ ord
   if (!guard.ok) return guard.response;
   const { orderId } = await params;
   if (!z.uuid().safeParse(orderId).success) return NextResponse.json({ error: "Invalid order." }, { status: 400 });
-  try { return NextResponse.json(await redeemBeatOrder(orderId, guard.context.userId), { headers: { "Cache-Control": "no-store" } }); }
+  try { const result = await redeemBeatOrder(orderId, guard.context.userId); return NextResponse.json({ ...result, downloadUrl: result.pdfReady ? `/api/contracts/${orderId}/download` : null }, { headers: { "Cache-Control": "no-store" } }); }
   catch (error) { return orderError(error); }
 }

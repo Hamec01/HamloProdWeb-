@@ -1,7 +1,9 @@
 "use client";
 
+import { currentAuthHref } from "@/lib/navigation/sections";
+
 import { useEffect, useMemo, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { ThumbsDown, ThumbsUp } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
 
@@ -13,7 +15,6 @@ type ReactionStats = {
 
 export function BeatReactionBar({ beatId, locale }: { beatId: string; locale: Locale }) {
   const router = useRouter();
-  const pathname = usePathname();
   const [stats, setStats] = useState<ReactionStats>({ likes: 0, dislikes: 0, userReaction: null });
   const [isLoading, setIsLoading] = useState(false);
 
@@ -53,7 +54,7 @@ export function BeatReactionBar({ beatId, locale }: { beatId: string; locale: Lo
       });
 
       if (response.status === 401) {
-        router.push(`/auth?next=${encodeURIComponent(pathname || "/beats")}`);
+        router.push(currentAuthHref());
         return;
       }
 

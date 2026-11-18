@@ -1,8 +1,10 @@
 "use client";
 
+import { currentAuthHref } from "@/lib/navigation/sections";
+
 import { Heart } from "lucide-react";
 import { useEffect, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import type { Locale } from "@/lib/i18n";
 
 type ReactionStats = {
@@ -25,7 +27,6 @@ export function BeatLikeButton({
   initialStats?: ReactionStats;
 }) {
   const router = useRouter();
-  const pathname = usePathname();
   const [stats, setStats] = useState<ReactionStats>(initialStats ?? { likes: 0, dislikes: 0, userReaction: null });
   const [isLoading, setIsLoading] = useState(false);
 
@@ -44,7 +45,7 @@ export function BeatLikeButton({
 
   const handleLike = async () => {
     if (!isAuthenticated) {
-      router.push(`/auth?next=${encodeURIComponent(pathname || "/beats")}`);
+      router.push(currentAuthHref());
       return;
     }
 

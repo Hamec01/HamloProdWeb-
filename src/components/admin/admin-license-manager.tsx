@@ -1,5 +1,6 @@
 "use client";
 
+import { ReceiptEmailButton } from "./receipt-email-button";
 import { BeatDeliveryForm } from "@/components/admin/beat-delivery-form";
 import { RegisteredBuyerPicker, type RegisteredBuyer } from "@/components/admin/registered-buyer-picker";
 import { useId, useState } from "react";
@@ -18,6 +19,8 @@ type ManualSale = {
   currency: "RUB" | "USD";
   createdAt: string;
   hasPdf: boolean;
+  emailStatus?: string | null;
+  emailSentAt?: string | null;
   provider?: string;
   newMessage?: boolean;
 };
@@ -83,6 +86,7 @@ export function AdminLicenseManager({ beats, sales, canCreateSales, deliveryRead
         orderId?: string;
         downloadUrl?: string | null;
         pdfReady?: boolean;
+        emailStatus?: string;
         buyerLinked?: boolean;
         error?: string;
       };
@@ -95,6 +99,8 @@ export function AdminLicenseManager({ beats, sales, canCreateSales, deliveryRead
       setMessage(result.pdfReady
         ? "Сделка записана, бит помечен как SOLD, лицензия сформирована."
         : "Сделка записана и бит помечен как SOLD, но PDF не сформирован. Создайте документ из списка ниже.");
+      if (result.emailStatus === "sent") setMessage((message) => `${message} PDF и ссылка отправлены покупателю на почту.`);
+      else if (result.emailStatus === "failed") setMessage((message) => `${message} Письмо не отправлено: повторная отправка доступна в списке лицензий.`);
       if (result.buyerLinked) setMessage((message) => `${message} Покупка привязана к аккаунту, начислено 25 поинтов.`);
       setDownloadUrl(result.downloadUrl ?? null);
       form.reset();
@@ -257,6 +263,7 @@ export function AdminLicenseManager({ beats, sales, canCreateSales, deliveryRead
                       {pdfLoadingId === sale.id ? "Скачиваем PDF..." : sale.hasPdf ? "Скачать PDF" : "Сформировать и скачать PDF"}
                     </button>
                     {pdfDownloadedId === sale.id ? <p role="status" className="mt-2 text-xs text-amber-200">Скачивание началось. <a href={`/api/admin/licenses/${sale.id}/pdf`} className="underline">Скачать ещё раз</a></p> : null}
+                    <ReceiptEmailButton orderId={sale.id} initialStatus={sale.emailStatus} initialSentAt={sale.emailSentAt} />
                     {pdfError?.orderId === sale.id ? <p role="alert" className="mt-2 text-xs text-red-300">{pdfError.message}</p> : null}
                   </td>
                 </tr>

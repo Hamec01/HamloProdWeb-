@@ -11,5 +11,5 @@ export async function createRightsContractPdf(payload: ContractPdfCreatePayload)
   const order = await prisma.order.findFirst({ where: { id: payload.orderId, buyerUserId: session.userId }, select: { id: true } });
   if (!order) throw new Error("ORDER_NOT_FOUND");
   const pdf = await ensureOrderLicense(order.id);
-  return { orderId: order.id, mode: "partial" as const, storageKey: pdf.key, downloadUrl: pdf.downloadUrl };
+  return { orderId: order.id, mode: "partial" as const, storageKey: pdf.key, downloadUrl: `/api/contracts/${order.id}/download` };
 }

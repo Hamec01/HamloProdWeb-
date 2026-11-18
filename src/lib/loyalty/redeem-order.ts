@@ -1,3 +1,4 @@
+import { sendOrderReceipt } from "@/lib/contracts/receipt-email";
 import { preparedBeatDelivery } from "@/lib/delivery/beat-delivery";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { POINTS_PER_FREE_BEAT } from "@/lib/loyalty";
@@ -32,6 +33,6 @@ export async function redeemBeatOrder(orderId: string, buyerId: string, db: Pris
     await tx.order.update({ where: { id: orderId }, data: { status: "paid", paidAt: new Date(), paymentProvider: "internal", ...delivery } });
     await tx.orderMessage.create({ data: { orderId, authorRole: "system", text: "Бит получен за 100 поинтов. Лицензия доступна в заказе и профиле." } });
   });
-  try { const pdf = await ensureOrderLicense(orderId); return { orderId, pdfReady: true, downloadUrl: pdf.downloadUrl }; }
+  try { const pdf = await ensureOrderLicense(orderId); const email = await sendOrderReceipt(orderId); return { emailStatus: email.status, orderId, pdfReady: true, downloadUrl: pdf.downloadUrl }; }
   catch { return { orderId, pdfReady: false, downloadUrl: null }; }
 }

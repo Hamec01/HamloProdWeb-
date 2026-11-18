@@ -1,5 +1,7 @@
 "use client";
 
+import { currentAuthHref } from "@/lib/navigation/sections";
+
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { X, Download } from "lucide-react";
@@ -60,7 +62,7 @@ export function ReleaseCard({
 
   const handleDownloadAll = async () => {
     if (!isAuthenticated) {
-      router.push(`/auth?next=/`);
+      router.push(currentAuthHref());
       return;
     }
     if (availableTracks.length === 0) return;

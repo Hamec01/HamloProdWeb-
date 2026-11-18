@@ -1,3 +1,4 @@
+import { sendOrderReceipt } from "@/lib/contracts/receipt-email";
 import { checkBeatForBuyer } from "@/lib/orders/reservations";
 import { redeemBeatOrder } from "@/lib/loyalty/redeem-order";
 import { ensureOrderLicense } from "@/lib/contracts/issue";
@@ -102,6 +103,7 @@ export async function preparePaymentCreation(orderId: string): Promise<PaymentPr
   const { order, beat, contractSnapshotExists } = await getOrderForPayment(orderId);
   if (order.status === "pending_free_checkout") {
     await ensureOrderLicense(order.id);
+    await sendOrderReceipt(order.id);
     return { kind: "free", orderId: order.id, status: "pending_free_checkout", paymentUrl: null };
   }
 

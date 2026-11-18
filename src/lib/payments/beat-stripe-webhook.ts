@@ -1,3 +1,4 @@
+import { sendOrderReceipt } from "@/lib/contracts/receipt-email";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db/client";
 import { verifyStripeWebhookSignature } from "@/lib/payments/stripe";
@@ -146,6 +147,7 @@ export async function processBeatStripeSession(eventType: string, session: JsonR
     }
 
     await ensureOrderLicense(current.id);
+    await sendOrderReceipt(current.id);
 
     console.info("[stripe:webhook] order payment confirmed", { orderId: current.id, idempotent: result === "duplicate" });
     return NextResponse.json({ ok: true, orderId: current.id, status: "paid", idempotent: result === "duplicate" });

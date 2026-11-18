@@ -1,3 +1,4 @@
+import { sendOrderReceipt } from "@/lib/contracts/receipt-email";
 import { preparedBeatDelivery } from "@/lib/delivery/beat-delivery";
 import { awardSalePoints } from "@/lib/loyalty/award-sale";
 import { randomUUID } from "node:crypto";
@@ -114,7 +115,8 @@ export async function createManualExclusiveLicense(input: AdminLicenseCreateInpu
 
   try {
     const pdf = await ensureOrderLicense(orderId);
-    return { orderId, beatId: beat.id, beatSlug: beat.slug, beatTitle: beat.title, downloadUrl: pdf.downloadUrl, pdfReady: true, buyerLinked: Boolean(buyer) };
+    const email = await sendOrderReceipt(orderId);
+    return { emailStatus: email.status, orderId, beatId: beat.id, beatSlug: beat.slug, beatTitle: beat.title, downloadUrl: pdf.downloadUrl, pdfReady: true, buyerLinked: Boolean(buyer) };
   } catch (error) {
     console.error("[admin:licenses] sale saved but PDF generation failed", {
       orderId,

@@ -19,7 +19,7 @@ export default async function AdminLicensesPage({ searchParams }: { searchParams
     getAdminBeats(),
     prisma.order.findMany({
       where: { licenseType: "exclusive", status: { in: ["paid", "pending_free_checkout"] } },
-      include: { beat: { select: { title: true } }, messages: { where: { authorRole: "buyer" }, orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } } },
+      include: { receiptEmails: { orderBy: { createdAt: "desc" }, take: 1, select: { status: true, sentAt: true } }, beat: { select: { title: true } }, messages: { where: { authorRole: "buyer" }, orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } } },
       orderBy: { createdAt: "desc" },
       take: 50,
     }),
@@ -41,6 +41,7 @@ export default async function AdminLicensesPage({ searchParams }: { searchParams
 
       <section className="case-panel space-y-3 p-5">
         <h2 className="text-2xl">Stripe и автоматическая выдача</h2>
+        <p className="text-sm text-stone-300">{process.env.RESEND_API_KEY?.trim() ? "Письма после покупки включены" : "Отправка писем пока не настроена"} · hello@hamloprod.org · PDF во вложении и ссылка на бит. Повторная отправка доступна в списке выданных лицензий.</p>
         <p className="text-sm text-stone-200">{isBeatStripeReady() ? "Онлайн-оплата Stripe включена." : "Онлайн-оплата Stripe пока выключена."} Ключ Stripe: {process.env.STRIPE_SECRET_KEY?.trim() ? "добавлен" : "не добавлен"}. Подтверждения оплаты: {process.env.STRIPE_WEBHOOK_SECRET?.trim() ? "настроены" : "не настроены"}.</p>
         <p className="text-sm text-stone-300">Добавь ссылку на файл или папку любого сервиса либо загрузи ZIP в редактировании бита. Тогда покупатель сможет оплатить картой в USD и получить PDF, файл и 25 поинтов автоматически.</p>
         <Link href="/admin/beats" className="inline-block text-sm text-amber-200 underline">Биты → Edit → Файл бита после покупки</Link>
@@ -71,6 +72,8 @@ export default async function AdminLicensesPage({ searchParams }: { searchParams
           currency: order.currency === "RUB" ? "RUB" as const : "USD" as const,
           createdAt: order.createdAt.toISOString(),
           hasPdf: order.contractPdfKey !== null,
+          emailStatus: order.receiptEmails[0]?.status ?? null,
+          emailSentAt: order.receiptEmails[0]?.sentAt?.toISOString() ?? null,
           provider: order.provider,
           newMessage: Boolean(order.messages[0] && (!order.adminLastReadAt || order.messages[0].createdAt > order.adminLastReadAt)),
         }))}

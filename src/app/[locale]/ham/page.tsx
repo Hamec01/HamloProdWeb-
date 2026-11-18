@@ -6,6 +6,7 @@ import { normalizeLocale, sectorLabels } from "@/lib/market";
 import { getDemoTracks, getReleases, getSingleTracks } from "@/services/content";
 import type { Release, Track } from "@/types";
 import type { PlayerTrack } from "@/store/player-store";
+import Link from "next/link";
 
 function toHamQueueTrack(track: {
   id: string;
@@ -107,6 +108,7 @@ export default async function SectorHamPage({ params }: { params: Promise<{ loca
         isAuthenticated={session.isAuthenticated}
         locale={locale}
       />
+      <Link href={`/${locale}/artists`} className="inline-block text-sm text-amber-200 underline">{locale === "ru" ? "Артисты и их релизы →" : "Artists and their releases →"}</Link>
     </section>
   );
 }

@@ -27,7 +27,7 @@ export function LanguageGateway({ locale }: { locale: Locale }) {
       window.localStorage.setItem("hp_locale_confirmed", "1");
     } catch {}
     setOpen(false);
-    router.push(`/${nextLocale}`);
+    router.push(`/${nextLocale}${window.location.search}${window.location.hash}`);
   };
 
   if (!open) return null;

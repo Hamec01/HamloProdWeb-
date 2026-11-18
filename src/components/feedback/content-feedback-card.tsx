@@ -1,7 +1,9 @@
 "use client";
 
+import { currentAuthHref } from "@/lib/navigation/sections";
+
 import { useEffect, useMemo, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Locale } from "@/lib/i18n";
@@ -36,7 +38,6 @@ export function ContentFeedbackCard({
   locale: Locale;
 }) {
   const router = useRouter();
-  const pathname = usePathname();
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -94,7 +95,7 @@ export function ContentFeedbackCard({
 
   const submitRating = async (rating: number) => {
     if (!isAuthenticated) {
-      router.push(`/auth?next=${encodeURIComponent(pathname || "/")}`);
+      router.push(currentAuthHref());
       return;
     }
 
@@ -127,7 +128,7 @@ export function ContentFeedbackCard({
     }
 
     if (!isAuthenticated) {
-      router.push(`/auth?next=${encodeURIComponent(pathname || "/")}`);
+      router.push(currentAuthHref());
       return;
     }
 

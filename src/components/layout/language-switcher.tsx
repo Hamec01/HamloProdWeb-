@@ -14,13 +14,14 @@ export function LanguageSwitcher({ locale }: { locale: Locale }) {
       window.localStorage.setItem("hp_locale_confirmed", "1");
     } catch {}
 
+    const suffix = window.location.search + window.location.hash;
     if (pathname && /^\/(en|ru)(?=\/|$)/.test(pathname)) {
-      router.push(pathname.replace(/^\/(en|ru)(?=\/|$)/, `/${nextLocale}`));
+      router.push(pathname.replace(/^\/(en|ru)(?=\/|$)/, `/${nextLocale}`) + suffix);
       return;
     }
 
     if (pathname === "/") {
-      router.push(`/${nextLocale}`);
+      router.push(`/${nextLocale}${suffix}`);
       return;
     }
 

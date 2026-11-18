@@ -1,5 +1,7 @@
 "use client";
 
+import { currentAuthHref } from "@/lib/navigation/sections";
+
 import { useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -16,7 +18,7 @@ export function BeatInquiryActions({ beatId, beatSlug, isAuthenticated, locale, 
   const [error, setError] = useState("");
   async function open(reserve: boolean) {
     chooser.current?.close();
-    if (!isAuthenticated) { router.push(`/auth?next=${encodeURIComponent(`/beats/${beatSlug}`)}`); return; }
+    if (!isAuthenticated) { router.push(currentAuthHref()); return; }
     setBusy(true); setError("");
     try {
       const response = await fetch(`/api/beats/${beatId}/inquiry`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reserve }) });

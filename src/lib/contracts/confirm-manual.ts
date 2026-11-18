@@ -1,3 +1,4 @@
+import { sendOrderReceipt } from "@/lib/contracts/receipt-email";
 import { preparedBeatDelivery } from "@/lib/delivery/beat-delivery";
 import { awardSalePoints } from "@/lib/loyalty/award-sale";
 import { spendOrderPoints } from "@/lib/loyalty/redeem-order";
@@ -26,7 +27,8 @@ export async function confirmManualOrder(orderId: string) {
   });
   try {
     const pdf = await ensureOrderLicense(orderId);
-    return { orderId, pdfReady: true, downloadUrl: pdf.downloadUrl };
+    const email = await sendOrderReceipt(orderId);
+    return { emailStatus: email.status, orderId, pdfReady: true, downloadUrl: pdf.downloadUrl };
   } catch {
     return { orderId, pdfReady: false, downloadUrl: null };
   }

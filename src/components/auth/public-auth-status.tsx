@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { ChevronDown, Coins, FileClock, Headphones, LogOut, Mail, UserRound } from "lucide-react";
+import { ChevronDown, Coins, FileClock, Headphones, LogOut, Mail, SlidersHorizontal, UserRound } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
 import type { AccountSummary } from "@/lib/account/summary";
+import { sectionHome, type SiteSection } from "@/lib/navigation/sections";
 
-export function PublicAuthStatus({ email, locale }: { email: string; locale: Locale }) {
+export function PublicAuthStatus({ email, locale, section }: { email: string; locale: Locale; section: SiteSection | null }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [summary, setSummary] = useState<AccountSummary | null>(null);
@@ -58,19 +59,19 @@ export function PublicAuthStatus({ email, locale }: { email: string; locale: Loc
     try {
       const response = await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
       if (!response.ok) throw Error("LOGOUT_FAILED");
-      setOpen(false); router.push(`/${locale}`); router.refresh();
+      setOpen(false); router.push(sectionHome(section ?? "beats", locale)); router.refresh();
     } catch { setError(ru ? "Не удалось выйти. Повторите попытку." : "Could not sign out. Try again."); }
     finally { setLoggingOut(false); }
   }
   const name = summary?.displayName || email.split("@")[0];
   const initials = name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
   const links = [
-    { href: "/beats", label: ru ? "Каталог битов" : "Beat catalogue", icon: Headphones, count: null },
     { href: "/profile", label: ru ? "Мой профиль" : "My profile", icon: UserRound, count: null },
-    { href: "/profile?tab=details", label: ru ? "Данные для лицензии" : "License details", icon: UserRound, count: null },
-    { href: "/profile?tab=purchases", label: ru ? "Купленные биты" : "Purchased beats", icon: Headphones, count: summary?.purchases },
+    { href: "/profile?tab=purchases", label: ru ? "Мои биты" : "My beats", icon: Headphones, count: summary?.purchases },
+    { href: "/profile?tab=vst", label: ru ? "Мои VST" : "My VST", icon: SlidersHorizontal, count: null },
     { href: "/profile?tab=requests", label: ru ? "Заявки и оплата" : "Requests and payments", icon: FileClock, count: summary?.requests },
     { href: "/profile/messages", label: ru ? "Сообщения" : "Messages", icon: Mail, count: summary?.unread },
+    { href: "/profile?tab=details", label: ru ? "Данные для лицензии" : "License details", icon: UserRound, count: null },
     { href: "/profile?tab=points", label: ru ? "Мои поинты" : "My points", icon: Coins, count: summary?.points },
   ];
   return <div ref={container} className="relative" onBlur={(event) => { if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
