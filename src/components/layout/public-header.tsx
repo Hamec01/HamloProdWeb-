@@ -7,5 +7,5 @@ import { SectionNavigation } from "./section-navigation";
 
 export async function PublicHeader({ locale: requestedLocale }: { locale?: Locale } = {}) {
   const [session, locale, store] = await Promise.all([getPublicSessionState(), requestedLocale ? Promise.resolve(requestedLocale) : getLocale(), cookies()]);
-  return <SectionNavigation locale={locale} initialSection={parseSection(store.get(SECTION_COOKIE)?.value)} email={session.isAuthenticated ? session.email : null} />;
+  return <SectionNavigation key={session.email ?? "guest"} locale={locale} initialSection={parseSection(store.get(SECTION_COOKIE)?.value)} email={session.isAuthenticated ? session.email : null} />;
 }
