@@ -99,7 +99,7 @@ export default async function BeatCasePage({ params }: { params: Promise<{ slug:
       <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
         <article className="case-panel overflow-hidden p-6">
           <p className="text-xs uppercase tracking-[0.32em] text-[var(--color-paper-400)]">{t.caseFile} / {beat.caseNumber}</p>
-          <h1 className="mt-3 font-sans text-5xl uppercase tracking-[0.06em] text-[var(--color-paper-100)] sm:text-6xl">{beat.title}</h1>
+          <h1 className="mt-3 [overflow-wrap:anywhere] font-sans text-5xl uppercase tracking-[0.06em] text-[var(--color-paper-100)] sm:text-6xl">{beat.title}</h1>
           <p className="mt-4 text-sm uppercase tracking-[0.18em] text-[var(--color-paper-200)]">{beat.mood} / {beat.bpm} BPM / {beat.duration}</p>
 
           {beat.coverImageUrl ? (

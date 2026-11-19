@@ -75,3 +75,55 @@ fixture measurements, not fixed heights or a production data benchmark.
 The final production build and browser QA pass. There are no JavaScript errors
 in the completed run. The 28 fixture orders and 75-point balance are unchanged
 by browsing, search, messages, profile saving and player interaction.
+
+## Extended interaction audit — 2026-11-19
+
+The extended audit uses `scripts/qa/account-layout-interactions.mjs` after the
+baseline fixtures are seeded. It checks 320×568, 360×640, 390×844, 430×932,
+640×800, 768×1024, 844×390 (phone landscape), 1024×768, 1280×800,
+1366×768, 1440×900 and 1920×1080. Across the seven account/catalogue pages,
+1,133 representative targets are scrolled into view and checked against
+`elementFromPoint` to detect actual obstruction, in addition to page/card bounds.
+Native dialogs are checked against their own top-layer bounds; hidden carousel
+contents do not count as visible targets. Long detail-page headings are checked
+at all twelve sizes as well.
+
+Two issues found and fixed:
+
+- A very large valid integer price could push Buy outside a narrow catalogue card.
+  Catalogue controls now wrap when needed.
+- A long unbroken beat name could be clipped by the detail panel. Its heading
+  now wraps unbroken words instead of hiding them beyond the panel.
+
+Actual mouse/touch actions cover downloads, order messages, search, sorting,
+pagination, mobile section selection, desktop sidebar/account menu, purchase
+chooser controls and focus restoration, liking and clipboard sharing. At 320×568,
+the real audio element keeps playing while the player expands/collapses and the
+account sheet opens/closes; the dock clears both player states.
+
+The positive download audit uses the actual application handlers, isolated
+PostgreSQL and a local HTTPS storage fixture. ZIP, secondary ZIP and pre-rendered
+synthetic PDF attachments are downloaded through browser controls at 320, 390
+and 1366px and their file signatures are verified. No real customer license,
+provider payment, outgoing email or production object is created. The final
+application build, TypeScript and changed-file lint pass. No browser JavaScript
+errors occurred, and order counts and buyer points did not change.
+
+For reproduction, prepare the baseline database and a dedicated QA role rather
+than sharing the connection-limited migration role. Create a localhost TLS
+certificate/key under `/tmp/hamlo-account-layout-fixtures/{cert,key}.pem` (the
+certificate must include `DNS:localhost`). Point the ignored test environment's
+S3 endpoint/public base at `https://localhost:3486` and `/qa-public`. Start the
+local application with `NODE_EXTRA_CA_CERTS` pointing to that certificate; keep
+all other provider/email credentials omitted. The extended script serves its
+own storage fixture on loopback. Run the full script normally; the optional
+`--interactions-only` reuses an already completed `matrix.json` for focused
+interaction rechecks, and `--desktop-only` narrows those actions to the desktop.
+Neither option skips the twelve detail-heading or short-screen player checks.
+
+- [Machine-readable result](layout-report.json)
+- [Verified desktop](desktop-verified.png)
+- [Verified phone](mobile-verified.png)
+
+The QA server, dedicated database/role and checkout-local test credentials were
+removed after the audit. Publication remains pending.

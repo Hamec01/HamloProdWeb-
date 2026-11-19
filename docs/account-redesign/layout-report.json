@@ -1,0 +1,67 @@
+{
+  "viewports": [
+    {
+      "width": 320,
+      "height": 568,
+      "hitTargets": 71
+    },
+    {
+      "width": 360,
+      "height": 640,
+      "hitTargets": 71
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "hitTargets": 71
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "hitTargets": 71
+    },
+    {
+      "width": 640,
+      "height": 800,
+      "hitTargets": 79
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "hitTargets": 80
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "hitTargets": 80
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "hitTargets": 122
+    },
+    {
+      "width": 1280,
+      "height": 800,
+      "hitTargets": 122
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "hitTargets": 122
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "hitTargets": 122
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "hitTargets": 122
+    }
+  ],
+  "javascriptErrors": [],
+  "ordersUnchanged": true,
+  "realDownloads": "ZIP and PDF from local fixture storage; application handlers and ownership checks real"
+}
