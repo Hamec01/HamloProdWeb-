@@ -58,7 +58,7 @@ Run `node scripts/qa/account-redesign.mjs` from this checkout. Screenshots are
 written to `/tmp/hamlo-account-redesign-qa`. The database and local server used
 for the completed verification are removed/stopped after QA.
 
-This change has not been published.
+Published on 2026-11-19 at https://hamloprod.org (see publication details below).
 
 ## Measured layouts and previews
 
@@ -126,4 +126,53 @@ Neither option skips the twelve detail-heading or short-screen player checks.
 - [Verified phone](mobile-verified.png)
 
 The QA server, dedicated database/role and checkout-local test credentials were
-removed after the audit. Publication remains pending.
+removed after the audit. Publication completed on 2026-11-19; see the release record below.
+
+
+## Publication — 2026-11-19
+
+Application source `49f84af612db2af87a7890864ae654a8eab1753c` was packaged from a
+clean Git archive and deployed with production settings as
+`dpl_8JE9E9tooCaADWz2Fn2PRygpFzxB`
+(`https://hamlo-prod-e1qnvqh71-inkeritm-4372s-projects.vercel.app`). The remote
+Node.js 24 / Next.js production build and TypeScript checks passed. No QA
+environment, credentials or local build output was uploaded. This release needs
+no schema migration and changes no project environment variables.
+
+Before promotion, 16 HTTP checks passed for the compact catalogue, auth page,
+exact account search/sort/page return destinations, request/message destinations,
+private file/PDF denial, profile/payment API authentication, invalid Stripe
+signature denial, HPDG808 1.0.1 and both checkout return destinations plus protected
+agreement/payment pages. Chromium verified 320, 390, 1366 and 1920px catalogue
+layouts, the real purchase chooser and focus restoration, mobile navigation and
+account sign-in return. No browser JavaScript errors occurred in that run.
+
+Vercel confirmed both `hamloprod.org` and `hamlo-prod-web.vercel.app` alias
+mappings completed. A fresh alias lookup confirms the canonical domain points to
+this deployment. Previous live deployment, retained for rollback:
+`dpl_B1ZxFrXcjscdRzEsSHpJg1JP1qDt`.
+
+Post-release canonical catalogue fetching through authenticated Vercel access
+returned 200 and the new `data-beat-card` markup. The profile followed its sign-in
+redirect; HPDG808 returned 200 with version 1.0.1. Direct unauthenticated checks
+also confirmed the profile redirect and auth page. Raw catalogue requests and the
+ordinary automated browser encountered Vercel Security Checkpoint (403), including
+a 30-second wait for browser verification. This same limitation is recorded for
+the prior live release in `docs/mobile-navigation.md`; protection settings were
+not changed. Therefore full ordinary-browser post-publication verification of the
+canonical domain is limited. The identical deployed build passed the separate
+staged browser checks above. No production user was impersonated to inspect the
+private account; the complete signed-in flow remains verified on isolated QA data.
+
+The deployment's error/fatal log scan contained one diagnostic from our unsigned
+probe of the legacy Lava endpoint: `LAVA_WEBHOOK_SECRET` is not configured. That
+route is byte-identical to the previous production source, the environment was
+not changed, and this unused provider is outside the redesign gate. The Stripe
+signature rejection passed. No account/catalogue/Stripe application exceptions
+were returned in the scanned records.
+
+No production customer, purchase, message, loyalty award, license PDF, real
+payment or outgoing email was created for publication checks. Local temporary
+browser-access cookies and cookie-bearing response headers were removed after
+verification. The tested application source remains unchanged by this release
+record.
