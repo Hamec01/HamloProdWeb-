@@ -3,11 +3,25 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Dice5, Heart, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Square } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronUp,
+  Dice5,
+  Heart,
+  Pause,
+  Play,
+  Repeat,
+  Repeat1,
+  Shuffle,
+  SkipBack,
+  SkipForward,
+  Square,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TrackFavoriteButton } from "@/components/tracks/track-favorite-button";
 import { fetchTrackStreamUrl } from "@/lib/audio/fetch-track-stream-url";
 import { dictionary, type Locale } from "@/lib/i18n";
+import styles from "./sticky-player.module.css";
 import { usePlayerStore } from "@/store/player-store";
 
 function formatSeconds(seconds: number) {
@@ -52,6 +66,7 @@ function resolvePathSection(pathname: string): PathSection {
 }
 
 export function StickyPlayer({ locale }: { locale: Locale }) {
+  const [expanded, setExpanded] = useState(false);
   const pathname = usePathname();
   const pathSection = resolvePathSection(pathname);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -83,9 +98,11 @@ export function StickyPlayer({ locale }: { locale: Locale }) {
   const [audioError, setAudioError] = useState(false);
   const [isResolvingQueue, setIsResolvingQueue] = useState(false);
   const [favoriteTrackIds, setFavoriteTrackIds] = useState<string[]>([]);
-  const [isFavoritesAuthenticated, setIsFavoritesAuthenticated] = useState(false);
+  const [isFavoritesAuthenticated, setIsFavoritesAuthenticated] =
+    useState(false);
   const tagAudioUrl = process.env.NEXT_PUBLIC_BEAT_TAG_URL ?? "";
-  const tagIntervalSeconds = Number(process.env.NEXT_PUBLIC_BEAT_TAG_INTERVAL_SECONDS ?? "60") || 60;
+  const tagIntervalSeconds =
+    Number(process.env.NEXT_PUBLIC_BEAT_TAG_INTERVAL_SECONDS ?? "60") || 60;
   const t = dictionary[locale];
 
   const refreshFavorites = useCallback(async () => {
@@ -97,7 +114,10 @@ export function StickyPlayer({ locale }: { locale: Locale }) {
         return;
       }
 
-      const data = (await res.json()) as { favorites?: string[]; isAuthenticated?: boolean };
+      const data = (await res.json()) as {
+        favorites?: string[];
+        isAuthenticated?: boolean;
+      };
       setFavoriteTrackIds(Array.isArray(data.favorites) ? data.favorites : []);
       setIsFavoritesAuthenticated(Boolean(data.isAuthenticated));
     } catch {
@@ -129,12 +149,19 @@ export function StickyPlayer({ locale }: { locale: Locale }) {
     const trackFavorites = sourceQueue.filter(
       (item) => item.kind === "track" && favoriteTrackIds.includes(item.id),
     );
-    const uniqueById = Array.from(new Map(trackFavorites.map((item) => [item.id, item])).values());
+    const uniqueById = Array.from(
+      new Map(trackFavorites.map((item) => [item.id, item])).values(),
+    );
     setFavoritesQueue(uniqueById);
   }, [favoriteTrackIds, queue, sectionQueue, setFavoritesQueue]);
 
   useEffect(() => {
-    if (!currentTrack || currentTrack.kind !== "track" || currentTrack.previewUrl || !queue.length) {
+    if (
+      !currentTrack ||
+      currentTrack.kind !== "track" ||
+      currentTrack.previewUrl ||
+      !queue.length
+    ) {
       return;
     }
 
@@ -162,7 +189,8 @@ export function StickyPlayer({ locale }: { locale: Locale }) {
           return;
         }
 
-        const resolvedCurrentTrack = resolvedQueue.find((track) => track.id === currentTrack.id) ?? null;
+        const resolvedCurrentTrack =
+          resolvedQueue.find((track) => track.id === currentTrack.id) ?? null;
         if (!resolvedCurrentTrack?.previewUrl) {
           syncPlayback(false);
           return;
@@ -210,7 +238,12 @@ export function StickyPlayer({ locale }: { locale: Locale }) {
       return;
     }
 
-    if ((pathSection === "vst" || pathSection === "other" || pathSection === "landing") && (currentTrack || queue.length > 0)) {
+    if (
+      (pathSection === "vst" ||
+        pathSection === "other" ||
+        pathSection === "landing") &&
+      (currentTrack || queue.length > 0)
+    ) {
       reset();
     }
   }, [pathSection, currentTrack, queue, reset]);
@@ -224,7 +257,12 @@ export function StickyPlayer({ locale }: { locale: Locale }) {
     const handleTimeUpdate = () => {
       setCurrentTime(audio.currentTime);
 
-      if (!currentTrack || !tagAudioUrl || tagIntervalSeconds <= 0 || audio.currentTime < tagIntervalSeconds) {
+      if (
+        !currentTrack ||
+        !tagAudioUrl ||
+        tagIntervalSeconds <= 0 ||
+        audio.currentTime < tagIntervalSeconds
+      ) {
         return;
       }
 
@@ -258,9 +296,16 @@ export function StickyPlayer({ locale }: { locale: Locale }) {
     };
     const handlePlay = () => syncPlayback(true);
     const handleLoadedMetadata = () => setDuration(audio.duration || 0);
-    const handleLoading = () => { setIsBuffering(true); setAudioError(false); };
+    const handleLoading = () => {
+      setIsBuffering(true);
+      setAudioError(false);
+    };
     const handleReady = () => setIsBuffering(false);
-    const handleError = () => { setIsBuffering(false); setAudioError(true); syncPlayback(false); };
+    const handleError = () => {
+      setIsBuffering(false);
+      setAudioError(true);
+      syncPlayback(false);
+    };
 
     audio.addEventListener("timeupdate", handleTimeUpdate);
     audio.addEventListener("ended", handleEnded);
@@ -320,7 +365,11 @@ export function StickyPlayer({ locale }: { locale: Locale }) {
       return;
     }
 
-    if (audio.src !== new URL(currentTrack.previewUrl, window.location.href).href || audio.error) {
+    if (
+      audio.src !==
+        new URL(currentTrack.previewUrl, window.location.href).href ||
+      audio.error
+    ) {
       audio.src = currentTrack.previewUrl;
       audio.load();
       lastTagSlotRef.current = 0;
@@ -333,7 +382,11 @@ export function StickyPlayer({ locale }: { locale: Locale }) {
 
     if (isPlaying) {
       void audio.play().catch((error: unknown) => {
-        if (playAttemptRef.current !== attempt || (error instanceof DOMException && error.name === "AbortError")) return;
+        if (
+          playAttemptRef.current !== attempt ||
+          (error instanceof DOMException && error.name === "AbortError")
+        )
+          return;
         setIsBuffering(false);
         setAudioError(true);
         syncPlayback(false);
@@ -385,12 +438,61 @@ export function StickyPlayer({ locale }: { locale: Locale }) {
   }
 
   return (
-    <div data-sticky-player className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--color-line)] bg-[rgba(12,11,9,0.96)] px-1 pb-[max(env(safe-area-inset-bottom),0px)] backdrop-blur sm:px-0">
+    <div
+      data-sticky-player
+      data-empty={!currentTrack && pathSection !== "ham"}
+      className={`${styles.player} fixed inset-x-0 bottom-0 z-40 border-t border-[var(--color-line)] bg-[rgba(12,11,9,0.96)] px-1 pb-[max(env(safe-area-inset-bottom),0px)] backdrop-blur sm:px-0`}
+    >
       <audio ref={audioRef} preload="metadata" />
-      {tagAudioUrl ? <audio ref={tagAudioRef} preload="none" src={tagAudioUrl} /> : null}
-      <div className="mx-auto grid max-w-7xl gap-3 rounded-t-xl border-x border-[var(--color-line)] bg-[rgba(12,11,9,0.98)] px-3 py-2 shadow-[0_-16px_40px_rgba(0,0,0,0.35)] md:grid-cols-[1.4fr_2fr_auto] md:items-center md:gap-4 md:rounded-none md:border-x-0 md:bg-transparent md:px-4 md:py-3 md:shadow-none">
+      {tagAudioUrl ? (
+        <audio ref={tagAudioRef} preload="none" src={tagAudioUrl} />
+      ) : null}
+      <div className={styles.mini}>
+        <div className={styles.track}>
+          <p>{currentTrack?.title ?? t.playerReady}</p>
+          <small>
+            {audioError
+              ? locale === "ru"
+                ? "Ошибка аудио — повторите Play"
+                : "Audio error — retry Play"
+              : `${formatSeconds(currentTime)} / ${duration > 0 ? formatSeconds(duration) : (currentTrack?.duration ?? "0:00")}`}
+          </small>
+        </div>
+        <button
+          type="button"
+          aria-label={isPlaying ? t.pause : t.play}
+          onClick={handlePrimaryAction}
+          disabled={isResolvingQueue || (!currentTrack && !queue.length)}
+        >
+          {isPlaying ? <Pause size={18} /> : <Play size={18} />}
+        </button>
+        <button
+          type="button"
+          aria-label={locale === "ru" ? "Следующий трек" : "Next track"}
+          onClick={next}
+          disabled={!canMoveQueue}
+        >
+          <SkipForward size={18} />
+        </button>
+        <button
+          type="button"
+          aria-label={locale === "ru" ? "Настройки плеера" : "Player controls"}
+          aria-expanded={expanded}
+          aria-controls="player-controls"
+          onClick={() => setExpanded((value) => !value)}
+        >
+          {expanded ? <ChevronDown size={18} /> : <ChevronUp size={18} />}
+        </button>
+      </div>
+      <div
+        id="player-controls"
+        data-expanded={expanded}
+        className={`${styles.full} mx-auto grid max-w-7xl gap-3 rounded-t-xl border-x border-[var(--color-line)] bg-[rgba(12,11,9,0.98)] px-3 py-2 shadow-[0_-16px_40px_rgba(0,0,0,0.35)] md:grid-cols-[1.4fr_2fr_auto] md:items-center md:gap-4 md:rounded-none md:border-x-0 md:bg-transparent md:px-4 md:py-3 md:shadow-none`}
+      >
         <div className="min-w-0 space-y-1">
-          <p className="text-[10px] uppercase tracking-[0.22em] text-[var(--color-paper-400)]">{t.stickyPlayer}</p>
+          <p className="text-[10px] uppercase tracking-[0.22em] text-[var(--color-paper-400)]">
+            {t.stickyPlayer}
+          </p>
           {currentTrack ? (
             currentTrack.kind === "track" ? (
               <div className="flex items-center gap-2">
@@ -420,12 +522,22 @@ export function StickyPlayer({ locale }: { locale: Locale }) {
           <p className="truncate text-[10px] uppercase tracking-[0.15em] text-[var(--color-paper-200)]">
             {currentTrack
               ? currentTrack.kind === "track"
-                ? currentTrack.artistName ?? "HaM"
+                ? (currentTrack.artistName ?? "HaM")
                 : `${currentTrack.mood} / ${currentTrack.bpm} BPM / ${currentTrack.caseNumber}`
               : "Open Archive and press Play"}
           </p>
-          {audioError ? <p role="alert" className="text-xs text-red-300">{locale === "ru" ? "Не удалось загрузить аудио. Нажми Play, чтобы повторить." : "Audio could not load. Press Play to retry."}</p> : null}
-          {currentTrack && isPlaying && isBuffering && !audioError ? <p role="status" className="text-xs text-[var(--color-paper-400)]">{locale === "ru" ? "Загрузка аудио…" : "Loading audio…"}</p> : null}
+          {audioError ? (
+            <p role="alert" className="text-xs text-red-300">
+              {locale === "ru"
+                ? "Не удалось загрузить аудио. Нажми Play, чтобы повторить."
+                : "Audio could not load. Press Play to retry."}
+            </p>
+          ) : null}
+          {currentTrack && isPlaying && isBuffering && !audioError ? (
+            <p role="status" className="text-xs text-[var(--color-paper-400)]">
+              {locale === "ru" ? "Загрузка аудио…" : "Loading audio…"}
+            </p>
+          ) : null}
         </div>
 
         <div className="space-y-2 md:space-y-2">
@@ -442,7 +554,11 @@ export function StickyPlayer({ locale }: { locale: Locale }) {
           />
           <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.2em] text-[var(--color-paper-400)]">
             <span>{formatSeconds(currentTime)}</span>
-            <span>{duration > 0 ? formatSeconds(duration) : currentTrack?.duration ?? "00:00"}</span>
+            <span>
+              {duration > 0
+                ? formatSeconds(duration)
+                : (currentTrack?.duration ?? "00:00")}
+            </span>
           </div>
         </div>
 
@@ -450,7 +566,10 @@ export function StickyPlayer({ locale }: { locale: Locale }) {
           {/* Shuffle */}
           <button
             type="button"
-            onClick={() => { toggleShuffle(); if (!shuffle && queue.length > 1) playRandom(); }}
+            onClick={() => {
+              toggleShuffle();
+              if (!shuffle && queue.length > 1) playRandom();
+            }}
             disabled={queue.length <= 1}
             aria-label="Shuffle"
             title={shuffle ? "Перемешать: вкл" : "Перемешать: выкл"}
@@ -459,30 +578,68 @@ export function StickyPlayer({ locale }: { locale: Locale }) {
             <Shuffle size={12} />
           </button>
 
-          <Button className="h-9 min-w-9 px-2 md:h-auto md:w-auto md:px-4" variant="ghost" icon={<SkipBack size={14} />} onClick={previous} aria-label="Previous beat" disabled={!canMoveQueue} />
+          <Button
+            className="h-9 min-w-9 px-2 md:h-auto md:w-auto md:px-4"
+            variant="ghost"
+            icon={<SkipBack size={14} />}
+            onClick={previous}
+            aria-label="Previous beat"
+            disabled={!canMoveQueue}
+          />
           <Button
             className="h-9 min-w-9 px-2 md:h-auto md:w-auto md:px-4"
             variant={currentTrack ? "primary" : "ghost"}
-            icon={isResolvingQueue || (isPlaying && isBuffering) ? <span className="h-3 w-3 animate-spin rounded-full border border-current border-t-transparent" /> : isPlaying ? <Pause size={14} /> : <Play size={14} />}
+            icon={
+              isResolvingQueue || (isPlaying && isBuffering) ? (
+                <span className="h-3 w-3 animate-spin rounded-full border border-current border-t-transparent" />
+              ) : isPlaying ? (
+                <Pause size={14} />
+              ) : (
+                <Play size={14} />
+              )
+            }
             onClick={handlePrimaryAction}
-            disabled={isResolvingQueue || (!currentTrack && !(pathSection === "ham" && queue.length > 0))}
+            disabled={
+              isResolvingQueue ||
+              (!currentTrack && !(pathSection === "ham" && queue.length > 0))
+            }
           >
-            <span className="hidden md:inline">{isResolvingQueue ? "..." : isPlaying ? t.pause : t.play}</span>
+            <span className="hidden md:inline">
+              {isResolvingQueue ? "..." : isPlaying ? t.pause : t.play}
+            </span>
           </Button>
-          <Button className="h-9 min-w-9 px-2 md:h-auto md:w-auto md:px-4" variant="ghost" icon={<Square size={14} />} onClick={stop} aria-label="Stop beat" disabled={!currentTrack}>
+          <Button
+            className="h-9 min-w-9 px-2 md:h-auto md:w-auto md:px-4"
+            variant="ghost"
+            icon={<Square size={14} />}
+            onClick={stop}
+            aria-label="Stop beat"
+            disabled={!currentTrack}
+          >
             <span className="hidden md:inline">{t.stop}</span>
           </Button>
-          <Button className="h-9 min-w-9 px-2 md:h-auto md:w-auto md:px-4" variant="ghost" icon={<SkipForward size={14} />} onClick={next} aria-label="Next beat" disabled={!canMoveQueue} />
+          <Button
+            className="h-9 min-w-9 px-2 md:h-auto md:w-auto md:px-4"
+            variant="ghost"
+            icon={<SkipForward size={14} />}
+            onClick={next}
+            aria-label="Next beat"
+            disabled={!canMoveQueue}
+          />
 
           <Button
             className="h-9 min-w-9 px-2 md:h-auto md:w-auto md:px-4"
             variant="ghost"
             icon={<Dice5 size={14} />}
             onClick={handleRandomAll}
-            disabled={(sectionQueue.length ? sectionQueue.length : queue.length) === 0}
+            disabled={
+              (sectionQueue.length ? sectionQueue.length : queue.length) === 0
+            }
             title={t.randomAllFromSection}
           >
-            <span className="hidden md:inline">{pathSection === "ham" ? t.playRandomTracks : t.playRandom}</span>
+            <span className="hidden md:inline">
+              {pathSection === "ham" ? t.playRandomTracks : t.playRandom}
+            </span>
           </Button>
 
           {/* Play Favorites */}
@@ -492,9 +649,13 @@ export function StickyPlayer({ locale }: { locale: Locale }) {
             icon={<Heart size={14} />}
             onClick={() => playFavorites(favoritesQueue)}
             disabled={favoritesQueue.length === 0}
-            title={locale === "ru" ? "Воспроизвести понравившееся" : "Play Favorites"}
+            title={
+              locale === "ru" ? "Воспроизвести понравившееся" : "Play Favorites"
+            }
           >
-            <span className="hidden md:inline">{locale === "ru" ? "Понравившееся" : "Favorites"}</span>
+            <span className="hidden md:inline">
+              {locale === "ru" ? "Понравившееся" : "Favorites"}
+            </span>
           </Button>
 
           {/* Repeat */}
@@ -502,10 +663,20 @@ export function StickyPlayer({ locale }: { locale: Locale }) {
             type="button"
             onClick={cycleRepeat}
             aria-label={`Повтор: ${repeatMode}`}
-            title={repeatMode === "none" ? "Повтор: выкл" : repeatMode === "all" ? "Повтор: все" : "Повтор: один трек"}
+            title={
+              repeatMode === "none"
+                ? "Повтор: выкл"
+                : repeatMode === "all"
+                  ? "Повтор: все"
+                  : "Повтор: один трек"
+            }
             className={`flex h-9 w-9 items-center justify-center border transition-colors ${repeatMode !== "none" ? "border-amber-500 text-amber-500" : "border-[var(--color-line)] text-[var(--color-paper-400)] hover:border-[var(--color-paper-200)] hover:text-[var(--color-paper-100)]"}`}
           >
-            {repeatMode === "one" ? <Repeat1 size={12} /> : <Repeat size={12} />}
+            {repeatMode === "one" ? (
+              <Repeat1 size={12} />
+            ) : (
+              <Repeat size={12} />
+            )}
           </button>
         </div>
       </div>

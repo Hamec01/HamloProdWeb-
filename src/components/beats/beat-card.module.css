@@ -1,0 +1,114 @@
+.card {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 10px 12px;
+  padding: 14px;
+  border: 1px solid #343029;
+  border-radius: 12px;
+  background: #11100e;
+}
+.art {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #27231d;
+  color: #c7ae82;
+}
+.art img {
+  object-fit: cover;
+}
+.info {
+  min-width: 0;
+}
+.title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-family: Arial, sans-serif;
+  font-size: 17px;
+  line-height: 1.3;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.meta {
+  margin-top: 6px;
+  color: #b9b3a9;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.controls {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.controls > button {
+  flex-shrink: 0;
+}
+.price {
+  margin-left: auto;
+  color: #e6d4b1;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.buy {
+  flex-shrink: 0;
+}
+.extras,
+.description,
+.case {
+  display: none;
+}
+.sold {
+  margin-left: auto;
+  color: #e5a79d;
+  font-size: 13px;
+}
+.reserved {
+  color: #dec393;
+  font-size: 12px;
+}
+@media (min-width: 640px) {
+  .card {
+    grid-template-columns: 72px minmax(0, 1fr);
+    padding: 18px;
+    gap: 12px 16px;
+  }
+  .art {
+    width: 72px;
+    height: 72px;
+  }
+  .title {
+    font-size: 20px;
+  }
+  .case {
+    display: block;
+    color: #aba69e;
+    font-size: 12px;
+    margin-bottom: 5px;
+  }
+  .controls {
+    grid-column: 1 / -1;
+  }
+  .description {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    margin-top: 8px;
+    color: #b9b3a9;
+    font-size: 13px;
+  }
+  .extras {
+    display: flex;
+    gap: 8px;
+  }
+}

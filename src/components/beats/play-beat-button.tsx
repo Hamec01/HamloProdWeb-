@@ -7,8 +7,17 @@ import { usePlayerStore } from "@/store/player-store";
 import type { Beat } from "@/types";
 import { beatToPlayerTrack as toPlayerBeat } from "@/lib/beats/to-player-track";
 
-
-export function PlayBeatButton({ beat, queue, locale }: { beat: Beat; queue: Beat[]; locale: Locale }) {
+export function PlayBeatButton({
+  beat,
+  queue,
+  locale,
+  compact = false,
+}: {
+  beat: Beat;
+  queue: Beat[];
+  locale: Locale;
+  compact?: boolean;
+}) {
   const currentTrack = usePlayerStore((state) => state.currentTrack);
   const isPlaying = usePlayerStore((state) => state.isPlaying);
   const playBeat = usePlayerStore((state) => state.playBeat);
@@ -19,6 +28,8 @@ export function PlayBeatButton({ beat, queue, locale }: { beat: Beat; queue: Bea
 
   return (
     <Button
+      className={compact ? "h-11 w-11 shrink-0 rounded-lg p-0" : undefined}
+      aria-label={`${isCurrentBeatPlaying ? t.pause : t.play}: ${beat.title}`}
       variant={isCurrentBeatPlaying ? "alert" : "primary"}
       icon={isCurrentBeatPlaying ? <Pause size={14} /> : <Play size={14} />}
       onClick={() => {
@@ -31,7 +42,7 @@ export function PlayBeatButton({ beat, queue, locale }: { beat: Beat; queue: Bea
         playBeat(toPlayerBeat(beat), queueItems);
       }}
     >
-      {isCurrentBeatPlaying ? t.pause : t.play}
+      {compact ? null : isCurrentBeatPlaying ? t.pause : t.play}
     </Button>
   );
 }

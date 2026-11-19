@@ -20,12 +20,47 @@ export async function BeatGrid({
   reactions?: Record<string, BeatReactionStats>;
 }) {
   const stripeConfigured = isBeatStripeReady();
-  const readyIds = stripeConfigured && beats.length ? await prisma.beat.findMany({ where: { id: { in: beats.filter((beat) => beat.priceUsd > 0).map((beat) => beat.id) }, OR: [{ archiveKey: { not: null } }, { delivery: { isNot: null } }] }, select: { id: true } }) : [];
+  const readyIds =
+    stripeConfigured && beats.length
+      ? await prisma.beat.findMany({
+          where: {
+            id: {
+              in: beats
+                .filter((beat) => beat.priceUsd > 0)
+                .map((beat) => beat.id),
+            },
+            OR: [{ archiveKey: { not: null } }, { delivery: { isNot: null } }],
+          },
+          select: { id: true },
+        })
+      : [];
   const stripeBeats = new Set(readyIds.map((row) => row.id));
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
+    <div className="grid gap-3 xl:grid-cols-2">
       {beats.map((beat) => (
-        <BeatCard key={beat.id} beat={beat} queue={beats} locale={locale} hrefBase={hrefBase} isAuthenticated={isAuthenticated} initialReactionStats={reactions?.[beat.id]} stripeAvailable={beatStripeAvailability(stripeConfigured, beat.priceUsd, stripeBeats.has(beat.id)).available} stripeUnavailableReason={beatStripeAvailability(stripeConfigured, beat.priceUsd, stripeBeats.has(beat.id)).reason} />
+        <BeatCard
+          key={beat.id}
+          beat={beat}
+          queue={beats}
+          locale={locale}
+          hrefBase={hrefBase}
+          isAuthenticated={isAuthenticated}
+          initialReactionStats={reactions?.[beat.id]}
+          stripeAvailable={
+            beatStripeAvailability(
+              stripeConfigured,
+              beat.priceUsd,
+              stripeBeats.has(beat.id),
+            ).available
+          }
+          stripeUnavailableReason={
+            beatStripeAvailability(
+              stripeConfigured,
+              beat.priceUsd,
+              stripeBeats.has(beat.id),
+            ).reason
+          }
+        />
       ))}
     </div>
   );

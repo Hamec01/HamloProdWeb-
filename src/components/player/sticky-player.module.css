@@ -1,0 +1,45 @@
+.mini {
+  display: none;
+}
+@media (max-width: 767px) {
+  .player[data-empty="true"] {
+    display: none;
+  }
+  .mini {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+  }
+  .track {
+    min-width: 0;
+    flex: 1;
+  }
+  .track p {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+  }
+  .track small {
+    color: #b9b3a9;
+    font-size: 12px;
+  }
+  .mini button {
+    display: flex;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #49443b;
+    border-radius: 8px;
+  }
+  .full[data-expanded="false"] {
+    display: none;
+  }
+  .full button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

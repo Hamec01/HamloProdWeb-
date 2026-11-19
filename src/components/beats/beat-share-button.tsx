@@ -27,7 +27,10 @@ export function BeatShareButton({
       return;
     }
 
-    const url = new URL(`/beats/${beatSlug}`, window.location.origin).toString();
+    const url = new URL(
+      `/beats/${beatSlug}`,
+      window.location.origin,
+    ).toString();
 
     try {
       if (navigator.share) {
@@ -56,14 +59,14 @@ export function BeatShareButton({
     }
   };
 
-  const sizeClass = size === "small" ? "h-7 w-7" : "h-9 w-9";
+  const sizeClass = size === "small" ? "h-7 w-7" : "h-11 min-w-11";
 
   return (
     <>
       <button
         type="button"
         onClick={() => void handleShare()}
-        title={locale === "ru" ? "Поделиться" : "Share"}
+        aria-label={locale === "ru" ? "Поделиться" : "Share"}
         className={`flex ${sizeClass} items-center justify-center border border-[var(--color-line)] text-[var(--color-paper-400)] transition-colors hover:border-amber-500 hover:text-amber-400`}
       >
         <Share2 size={size === "small" ? 12 : 14} />
