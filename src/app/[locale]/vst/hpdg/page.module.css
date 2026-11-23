@@ -467,6 +467,7 @@
 .skinsSection { border-bottom: 1px solid var(--hpdg-line); }
 .updatesSection { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 5rem); align-items: start; margin: 0 -1.5rem; padding: clamp(4rem, 8vw, 7rem) 1.5rem; border-block: 1px solid var(--hpdg-line); background: var(--hpdg-panel); }
 .updatesCopy > p { margin-top: 1.2rem; color: #b8bdc5; font-size: 0.9rem; line-height: 1.8; }
+.updatesCopy h2 { overflow-wrap: anywhere; }
 .updatesSide { display: grid; gap: 1rem; }
 .updatesShot { overflow: hidden; border: 1px solid var(--hpdg-line); border-radius: 8px; background: #090a0c; }
 .keyCard { padding: 1.5rem; border: 1px solid rgba(226, 62, 62, 0.35); border-radius: 7px; background: rgba(8, 9, 11, 0.64); }
