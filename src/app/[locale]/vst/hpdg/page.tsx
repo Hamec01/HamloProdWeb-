@@ -535,6 +535,7 @@ export default async function SectorVstPage({ params }: { params: Promise<{ loca
             ? "Где сейчас HPDG. Boom Bap завершён — все пять подстилей. В Trap готовы ATL Classic, Dark Trap и Luxury Trap. Drum & Bass, Techno и Atmospheric уже генерируют полные паттерны, но ещё дорабатываются. Цель — Beta 10 до конца года с завершёнными Boom Bap, Trap, Drum & Bass и Techno."
             : "Where HPDG stands. Boom Bap is finished — all five substyles. Trap has three finished substyles: ATL Classic, Dark Trap and Luxury Trap. Drum & Bass, Techno and Atmospheric already generate full patterns but are still in progress. Goal: Beta 10 by the end of the year, with Boom Bap, Trap, Drum & Bass and Techno finished."}</p>
         </header>
+        <HpdgVideoGallery isRu={isRu} featuredOnly />
         <div className={styles.releaseCards}>
           {beta9Updates.map((item) => <article key={item.title}><h3>{item.title}</h3><p>{item.text}</p></article>)}
         </div>
@@ -578,7 +579,7 @@ export default async function SectorVstPage({ params }: { params: Promise<{ loca
 
       <section className={styles.genresSection} id="genres">
         <header className={styles.sectionHeader}>
-          <span>5 GENRES / 28 STYLES</span>
+          <span>5 GENRES / 27 STYLES</span>
           <h2>{t.genresTitle}</h2>
         </header>
         <div className={styles.genreGrid}>
