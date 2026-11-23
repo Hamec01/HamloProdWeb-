@@ -21,7 +21,7 @@ const MEDIA = `${(
 ).replace(/\/+$/, "")}/hpdg/site`;
 const media = (path: string) => `${MEDIA}/${path}`;
 
-const VERSION_LABEL = "0.1.0 Beta 8";
+const VERSION_LABEL = "0.1.0 Beta 9";
 const PRICE = "€9.99";
 
 export async function generateMetadata({
@@ -34,7 +34,7 @@ export async function generateMetadata({
   const locale = isRu ? "ru" : "en";
 
   return {
-    title: isRu ? "HPDG Beta 8 — генератор барабанов и баса VST3" : "HPDG Beta 8 — Drum & Bass Generator VST3",
+    title: isRu ? "HPDG Beta 9 — генератор барабанов и баса VST3" : "HPDG Beta 9 — Drum & Bass Generator VST3",
     description: isRu
       ? "HPDG генерирует барабаны и бас прямо в DAW: Boom Bap, Trap, DnB, Techno и Atmospheric, бит под твой луп, MIDI и WAV в один клик. VST3 для Windows."
       : "HPDG generates drums and bass in your DAW: Boom Bap, Trap, DnB, Techno and Atmospheric, beats built around your loop, MIDI and WAV in one drag. VST3 for Windows.",
@@ -47,8 +47,8 @@ export async function generateMetadata({
       siteName: "HamloProd",
       title: "HPDG — HamloProd Drum Generator · VST3",
       description: isRu
-        ? "Барабаны и бас для твоих битов — прямо в DAW. Beta 8 для Windows."
-        : "Drums and bass for your beats, generated in your DAW. Beta 8 for Windows.",
+        ? "Барабаны и бас для твоих битов — прямо в DAW. Beta 9 для Windows."
+        : "Drums and bass for your beats, generated in your DAW. Beta 9 for Windows.",
       images: [{ url: media("beta6/video-poster.jpg"), width: 1920, height: 1080, alt: "HPDG Drum Generator VST3" }],
     },
   };
@@ -116,7 +116,7 @@ function FeatureBlock({ feature, flip = false }: { feature: Feature; flip?: bool
 }
 
 const GENRES = [
-  { name: "Boom Bap", styles: ["Classic", "Dusty", "Jazzy", "Boom Bap Gold", "Underground", "Lo-fi Rap"] },
+  { name: "Boom Bap", styles: ["Classic", "Dusty", "Jazz", "Underground", "LofiRap"] },
   { name: "Trap", styles: ["ATL Classic", "Dark", "Cloud", "Rage", "Memphis", "Luxury"] },
   { name: "DnB", styles: ["Modern", "Roller", "Liquid", "Neurofunk", "Jump-Up", "Breakbeat"] },
   { name: "Techno", styles: ["Peak Time", "Hypnotic", "Minimal", "Detroit", "Dub", "Acid", "Hard"] },
@@ -135,14 +135,14 @@ export default async function SectorVstPage({ params }: { params: Promise<{ loca
         nav: ["Возможности", "Видео", "Обновления", "Что нового", "Купить"],
         heroLead: "Барабаны и бас для твоих битов — прямо в DAW. VST3 для Windows.",
         heroBullets: [
-          "Пять жанров, 28 стилей: Boom Bap, Trap, DnB, Techno, Atmospheric",
+          "Пять жанров, 27 стилей: Boom Bap, Trap, DnB, Techno, Atmospheric",
           "Собирает бит под твой луп или копирует брейк",
           "Перетаскивай MIDI или WAV прямо в любую DAW",
         ],
         heroBuy: `Купить HPDG — ${PRICE}`,
         heroVideo: "Смотреть видео",
         heroMeta: `Версия ${VERSION_LABEL} · Windows 10/11 64-bit · VST3 · без активации`,
-        trust: [["5", "жанров"], ["28", "стилей"], ["1147", "семплов"], [PRICE, "Beta 8"]],
+        trust: [["5", "жанров"], ["27", "стилей"], ["1478", "семплов"], [PRICE, "Beta 9"]],
         videoTitle: "Посмотри, как это звучит",
         videoText: "Демо и короткие разборы с канала @hpdgvst. Выбери жанр и послушай HPDG в работе.",
         aboutTitle: "Что такое HPDG",
@@ -161,7 +161,7 @@ export default async function SectorVstPage({ params }: { params: Promise<{ loca
         workflowTitle: "От идеи до дорожки",
         workflowText: "Генерируй основу, направляй грув своим семплом и забирай результат в свой проект.",
         sampleTitle: "Стартуй от своего семпла",
-        sampleText: "Загрузи WAV, AIFF, FLAC, MP3 или OGG — сразу несколько файлов или перетащи звук на нужную дорожку. HPDG определит темп и тональность, найдёт басовые ноты и соберёт бит под материал. Play w/ HPDG играет твой луп и бит вместе прямо в плагине.",
+        sampleText: "Загрузи WAV, AIFF, FLAC, MP3 или OGG — сразу несколько файлов или перетащи звук на нужную дорожку. Свои звуки сохраняются для жанра и подстиля и остаются после обновлений. HPDG определит темп и тональность, найдёт басовые ноты и соберёт бит под материал. Play w/ HPDG играет твой луп и бит вместе прямо в плагине.",
         sampleBullets: [
           "Sample 1 / 2 / 3 задаёт силу влияния семпла на Guide: 3 следует близко, 1 оставляет ведущим грув жанра.",
           "Copy + Sample Tempo копирует брейк в его собственном темпе на 1–16 тактов; темп DAW не меняется.",
@@ -189,7 +189,7 @@ export default async function SectorVstPage({ params }: { params: Promise<{ loca
           "S — Solo, M — Mute, L — Lock (защитить дорожку от изменений), C — Clear; < > листают звуки кита.",
           "Strength на каждой дорожке: влево убирает самые слабые удары, вправо добавляет типичные для жанра. На хэтах Trap сначала уходят роллы, четверти остаются.",
           "Intensity 1–5 для всего рэка: 1 — самый простой бит, 5 — самый плотный.",
-          "Sub808: количество баса 1 / 2 / 3, – / + сдвигают октаву (Shift — полутон, MIDI-экспорт это сохраняет). Движок HPDG 808: редактор звука, слой семпла, фильтры, Drive, огибающие, Glide и сохранение пресетов. Шесть новых голосов ATL 1–3 и Dark 1–3.",
+          "Sub808: количество баса 1 / 2 / 3, – / + сдвигают октаву (Shift — полутон, MIDI-экспорт это сохраняет). Движок HPDG 808: редактор звука, слой семпла, фильтры, Drive, огибающие, Glide и сохранение пресетов. Стереобас, мастер-секция и 200 переработанных пресетов; каждый подстиль использует свои басовые семплы и пресеты.",
           "Rack Vol для всего кита; в сетке паттерна удары можно рисовать и править вручную.",
         ],
         lanesAlt: "Ручка Strength на дорожке HiHat: роллы убраны",
@@ -210,7 +210,7 @@ export default async function SectorVstPage({ params }: { params: Promise<{ loca
         reqTitle: "Требования и установка",
         req: [
           "Windows 10 / 11, 64-bit; 64-битная DAW с поддержкой VST3. Проверено в FL Studio.",
-          "Один установщик (~160 МБ): плагин, 1147 фабричных семплов и Visual C++ Runtime. Больше ничего качать не нужно, аккаунт не нужен.",
+          "Один установщик (~188 МБ): плагин, 1478 фабричных семплов и Visual C++ Runtime. Больше ничего качать не нужно, аккаунт не нужен.",
           "Ставится в C:\\Program Files\\Common Files\\VST3\\HPDG.vst3 — после установки пересканируй VST3-плагины в DAW.",
           "Формат: только VST3, только Windows.",
         ],
@@ -257,7 +257,7 @@ export default async function SectorVstPage({ params }: { params: Promise<{ loca
         buyTitle: "Купить HPDG",
         buyText: `HPDG ${VERSION_LABEL} стоит ${PRICE}. После оплаты на email из Stripe приходит ключ лицензии.`,
         tierDescription: "Текущая бета HPDG для Windows и обновления через кнопку Update.",
-        tierIncludes: ["VST3-плагин и 1147 фабричных семплов (один установщик ~160 МБ)", "Ключ лицензии на email — обновления прямо в плагине", "Windows 10/11 64-bit · без активации"],
+        tierIncludes: ["VST3-плагин и 1478 фабричных семплов (один установщик ~188 МБ)", "Ключ лицензии на email — обновления прямо в плагине", "Windows 10/11 64-bit · без активации"],
         tierButton: `Купить за ${PRICE}`,
         howTitle: "Как это работает",
         how: "Оплати на странице Stripe и укажи email. На него придёт ключ лицензии: с ним скачай HPDG на hamloprod.org/hpdg/download и введи ключ один раз в плагине — дальше новые версии приходят через кнопку Update. Вопросы: hello@hamloprod.org.",
@@ -278,14 +278,14 @@ export default async function SectorVstPage({ params }: { params: Promise<{ loca
         nav: ["Features", "Video", "Updates", "What's new", "Get HPDG"],
         heroLead: "Drums and bass for your beats, generated in your DAW. VST3 for Windows.",
         heroBullets: [
-          "Five genres, 28 styles: Boom Bap, Trap, DnB, Techno, Atmospheric",
+          "Five genres, 27 styles: Boom Bap, Trap, DnB, Techno, Atmospheric",
           "Builds a beat around your own loop or copies a drum break",
           "Drag MIDI or WAV straight into any DAW",
         ],
         heroBuy: `Get HPDG — ${PRICE}`,
         heroVideo: "Watch the video",
         heroMeta: `Version ${VERSION_LABEL} · Windows 10/11 64-bit · VST3 · no activation`,
-        trust: [["5", "genres"], ["28", "styles"], ["1147", "samples"], [PRICE, "Beta 8"]],
+        trust: [["5", "genres"], ["27", "styles"], ["1478", "samples"], [PRICE, "Beta 9"]],
         videoTitle: "See and hear it in action",
         videoText: "Demos and quick walkthroughs from @hpdgvst. Choose a genre and hear HPDG at work.",
         aboutTitle: "What HPDG is",
@@ -304,7 +304,7 @@ export default async function SectorVstPage({ params }: { params: Promise<{ loca
         workflowTitle: "From idea to track",
         workflowText: "Generate the foundation, guide the groove with your sample, and move the result into your project.",
         sampleTitle: "Start from your sample",
-        sampleText: "Load WAV, AIFF, FLAC, MP3 or OGG files — several at once, or drop a sound straight onto a lane. HPDG estimates tempo and key, finds bass notes, and builds the beat around the material. Play w/ HPDG plays your loop and the beat together inside the plugin.",
+        sampleText: "Load WAV, AIFF, FLAC, MP3 or OGG files — several at once, or drop a sound straight onto a lane. Your own lane samples are kept per genre and substyle, including across updates. HPDG estimates tempo and key, finds bass notes, and builds the beat around the material. Play w/ HPDG plays your loop and the beat together inside the plugin.",
         sampleBullets: [
           "Sample 1 / 2 / 3 controls how strongly the sample steers Guide: 3 follows closely, while 1 lets the genre lead.",
           "Copy + Sample Tempo copies a break at its own tempo for 1–16 bars; the DAW tempo stays unchanged.",
@@ -332,7 +332,7 @@ export default async function SectorVstPage({ params }: { params: Promise<{ loca
           "S Solo, M Mute, L Lock (protect a lane from changes), C Clear; < > flip through the kit sounds.",
           "Strength per lane: left removes the weakest hits, right adds hits typical for the genre. On Trap hats it removes whole rolls first and keeps the quarter notes.",
           "Intensity 1–5 for the whole rack: 1 is the simplest beat, 5 the busiest.",
-          "Sub808: bass amount 1 / 2 / 3, – / + shift the octave (Shift — a semitone; MIDI export keeps it). The HPDG 808 engine includes a sound editor, sample layer, filters, Drive, envelopes, Glide and preset saving. Six new voices: ATL 1–3 and Dark 1–3.",
+          "Sub808: bass amount 1 / 2 / 3, – / + shift the octave (Shift — a semitone; MIDI export keeps it). The HPDG 808 engine includes a sound editor, sample layer, filters, Drive, envelopes, Glide and preset saving. Stereo bass, a master stage and 200 refitted presets; each substyle uses its own bass samples and presets.",
           "Rack Vol for the whole kit; the pattern grid lets you draw and edit hits by hand.",
         ],
         lanesAlt: "Strength knob on the HiHat lane: rolls removed",
@@ -353,7 +353,7 @@ export default async function SectorVstPage({ params }: { params: Promise<{ loca
         reqTitle: "Requirements and install",
         req: [
           "Windows 10 / 11, 64-bit; a 64-bit DAW with VST3 support. Tested in FL Studio.",
-          "One installer (~160 MB): the plugin, 1147 factory samples and the Visual C++ Runtime. Nothing else to download, no account.",
+          "One installer (~188 MB): the plugin, 1478 factory samples and the Visual C++ Runtime. Nothing else to download, no account.",
           "Installs to C:\\Program Files\\Common Files\\VST3\\HPDG.vst3 — rescan VST3 plugins in your DAW.",
           "Format: VST3 plugin only, Windows only.",
         ],
@@ -418,6 +418,28 @@ export default async function SectorVstPage({ params }: { params: Promise<{ loca
         adminLabel: "VST post management",
       };
 
+  const beta9Updates = isRu
+    ? [
+      { title: "Boom Bap завершён", text: "Пять подстилей: Classic, Dusty, Jazz, Underground и LofiRap. Gold убран: проекты с Gold открываются как Classic." },
+      { title: "Dusty перестроен", text: "Расслабленный грув вне сетки: спешащий снейр, пьяный кик и дорожки со встречным свингом. Собственный Dusty-кит и более глубокое влияние Guide by Sample." },
+      { title: "Новый Jazz", text: "Свинг на райде, педаль хэта на 2 и 4, ответы снейра и кика без бэкбита и шагающий контрабас. Собственный Jazz-кит." },
+      { title: "LofiRap перестроен", text: "Ленивые запаздывающие хэты, медленный темп (чаще 74–80 BPM), низкий протяжный бас по кикам и свой Lofi-кит. [C] добавляет тёплую ламповую компрессию, [N] — виниловый шум, приглушаемый киком и снейром." },
+      { title: "У каждого подстиля свои звуки", text: "Generate, кнопки < > и список дорожки используют один кит подстиля. На басовой дорожке чередуются собственные басовые семплы подстиля и его пресеты HPDG 808." },
+      { title: "Твои семплы сохраняются", text: "Правый клик по имени семпла → Load new sample: звук сохраняется в пользовательской папке для жанра и подстиля, остаётся после закрытия плагина, обновления и переустановки и участвует в Generate. Удаляй свои семплы, скрывай фабричные и восстанавливай их в любой момент." },
+      { title: "Басовая дорожка стала лучше", text: "Движок HPDG 808 с мастер-секцией теперь работает в стерео, без треска, с 200 переработанными басовыми пресетами." },
+      { title: "1478 аудиосемплов", text: "Полная библиотека с новыми Dusty-, Jazz- и Lofi-китами и текстурами винилового шума." },
+    ]
+    : [
+      { title: "Boom Bap, finished", text: "Five substyles: Classic, Dusty, Jazz, Underground and LofiRap. Gold was removed; Gold projects open as Classic." },
+      { title: "Dusty, rebuilt", text: "The laid-back, off-grid feel: a rushed snare, a drunk kick, lanes swinging against each other, with its own Dusty kit and deeper Guide by Sample influence." },
+      { title: "Jazz, new", text: "Swing on the ride, the hi-hat foot on 2 and 4, snare and kick comping, no backbeat, and a walking upright bass. Its own Jazz kit." },
+      { title: "LofiRap, rebuilt", text: "Lazy late hats, slow tempos (mostly 74–80 BPM), a low held bass that follows the kick and its own Lofi kit. [C] adds warm tube compression; [N] adds vinyl noise under the beat, ducked by the kick and snare." },
+      { title: "Every substyle plays its own sounds", text: "Generate, the < > keys and the lane list stay inside the substyle's kit; the bass lane rotates the substyle's own bass samples and HPDG 808 presets." },
+      { title: "Your own samples, kept", text: "Right-click a lane's sample name and Load new sample: it is saved in your user folder for that genre and substyle, stays after closing the plugin, survives updates and reinstalls, and Generate uses it with the kit. Delete your own samples, hide factory sounds and restore them any time." },
+      { title: "Better bass lane", text: "The HPDG 808 engine with its master stage, now in stereo, without crackles, and with 200 refitted bass presets." },
+      { title: "1478 audio samples", text: "The full library with new Dusty, Jazz and Lofi kits and vinyl noise textures." },
+    ];
+
   const features: Feature[] = [
     { index: "01", title: t.sampleTitle, text: t.sampleText, bullets: t.sampleBullets, shot: { src: media("beta6/guide.webp"), width: 1600, height: 833, alt: t.sampleAlt } },
     { index: "02", title: t.breakTitle, text: t.breakText, shot: { src: media("beta6/copybreak.webp"), width: 1600, height: 833, alt: t.breakAlt } },
@@ -426,17 +448,17 @@ export default async function SectorVstPage({ params }: { params: Promise<{ loca
 
   // Dev log: built-in release notes + VST/general posts, newest first. The newest entry is
   // always open; older ones are <details> (click opens, click again closes).
-  // Built-in sort keys only order the notes among posts; they are not shown as dates.
+  // Show the current release date; older dates only order the archived notes.
   type DevlogEntry = { id: string; date: number; title: string; showDate: boolean; content: ReactNode };
   const formatDevlogDate = (time: number) =>
     new Intl.DateTimeFormat(isRu ? "ru-RU" : "en-GB", { day: "numeric", month: "short", year: "numeric" }).format(time);
-  const builtInSortKeys = [Date.UTC(2026, 10, 14, 12), Date.UTC(2026, 10, 6, 12), Date.UTC(2026, 9, 20, 12), Date.UTC(2026, 9, 20, 10), Date.UTC(2026, 9, 16)];
+  const builtInSortKeys = [Date.UTC(2026, 10, 23, 12), Date.UTC(2026, 10, 14, 12), Date.UTC(2026, 10, 6, 12), Date.UTC(2026, 9, 20, 12), Date.UTC(2026, 9, 20, 10), Date.UTC(2026, 9, 16)];
   const devlogEntries: DevlogEntry[] = [
-    ...t.changelog.map((release, index) => ({
+    ...[{ version: "0.1.0 Beta 9", items: beta9Updates.map((item) => item.text) }, ...t.changelog].map((release, index) => ({
       id: `release-${release.version}`,
       date: builtInSortKeys[index],
       title: `HPDG ${release.version}`,
-      showDate: false,
+      showDate: index === 0,
       content: (
         <div className={styles.releaseNotes}>
           <ol className={styles.updateList}>
@@ -470,7 +492,7 @@ export default async function SectorVstPage({ params }: { params: Promise<{ loca
         <a href="#features">{t.nav[0]}</a>
         <a href="#video">{t.nav[1]}</a>
         <a href="#updates">{t.nav[2]}</a>
-        <a href="#beta8">{t.nav[3]}</a>
+        <a href="#beta9">{t.nav[3]}</a>
         <a href="#support">{t.nav[4]}</a>
         <DeveloperDiaryDialog posts={posts} locale={locale} isAdmin={adminSession.isAuthenticated} />
       </nav>
@@ -479,9 +501,9 @@ export default async function SectorVstPage({ params }: { params: Promise<{ loca
         <Image className={styles.heroMark} src={media("logo-white.webp")} width={850} height={1024} alt="" priority />
         <div className={styles.heroGrid}>
           <div className={styles.heroCopy}>
-            <p className={styles.eyebrow}>BETA 8 · WINDOWS 10/11 · VST3</p>
+            <p className={styles.eyebrow}>BETA 9 · WINDOWS 10/11 · VST3</p>
             <Image className={styles.heroLogo} src={media("logo-white.webp")} width={106} height={128} alt="HPDG" priority />
-            <h1>HPDG <span className={styles.heroVersion}>Beta 8</span></h1>
+            <h1>HPDG <span className={styles.heroVersion}>Beta 9</span></h1>
             <p className={styles.heroSubtitle}>HAMLOPROD DRUM GENERATOR</p>
             <p className={styles.heroLead}>{t.heroLead}</p>
             <ul className={styles.heroBullets}>
@@ -505,27 +527,22 @@ export default async function SectorVstPage({ params }: { params: Promise<{ loca
         {t.trust.map(([value, label]) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}
       </section>
 
-      <section className={styles.releaseSpotlight} id="beta8" aria-labelledby="beta8-title">
+      <section className={styles.releaseSpotlight} id="beta9" aria-labelledby="beta9-title">
         <header className={styles.sectionHeader}>
-          <span>NEW RELEASE / 0.1.0 BETA 8 · 14 NOVEMBER 2026</span>
-          <h2 id="beta8-title">{isRu ? "Перестроенный Boom Bap Underground. Точнее анализ семпла." : "Rebuilt Boom Bap Underground. Better sample analysis."}</h2>
-          <p>{isRu ? "Перестроенный Boom Bap Underground, управление влиянием семпла, более чистый MIDI-экспорт и 1147 аудиосемплов — уже в текущей версии HPDG." : "Rebuilt Boom Bap Underground, adjustable sample influence, a cleaner MIDI export and 1147 audio samples — available in the current HPDG release."}</p>
+          <span>{isRu ? "НОВЫЙ РЕЛИЗ / 0.1.0 BETA 9 · 23 НОЯБРЯ 2026" : "NEW RELEASE / 0.1.0 BETA 9 · 23 NOVEMBER 2026"}</span>
+          <h2 id="beta9-title">{isRu ? "Что нового в Beta 9" : "What's new in Beta 9"}</h2>
+          <p>{isRu
+            ? "Где сейчас HPDG. Boom Bap завершён — все пять подстилей. В Trap готовы ATL Classic, Dark Trap и Luxury Trap. Drum & Bass, Techno и Atmospheric уже генерируют полные паттерны, но ещё дорабатываются. Цель — Beta 10 до конца года с завершёнными Boom Bap, Trap, Drum & Bass и Techno."
+            : "Where HPDG stands. Boom Bap is finished — all five substyles. Trap has three finished substyles: ATL Classic, Dark Trap and Luxury Trap. Drum & Bass, Techno and Atmospheric already generate full patterns but are still in progress. Goal: Beta 10 by the end of the year, with Boom Bap, Trap, Drum & Bass and Techno finished."}</p>
         </header>
         <div className={styles.releaseCards}>
-          {[
-            { tag: "01 / BOOM BAP", title: "Boom Bap Underground", text: isRu ? "Двухтактовые барабаны, четыре семейства грува со своим свингом, формой кика, ghost-снейрами и хэтами. Бас ложится на реальные кики; новый кит из 18 звуков." : "Two-bar drums, four groove families with their own swing, kick shapes, ghost snares and hats. Bass lands on the real kicks; a new 18-sound kit." },
-            { tag: "02 / SAMPLE", title: isRu ? "Влияние 1 / 2 / 3" : "Influence 1 / 2 / 3", text: isRu ? "Выбирай, насколько сильно семпл направляет Guide: 3 следует близко, а 1 оставляет ведущим грув жанра. Copy Break не меняется." : "Choose how strongly the sample steers Guide: 3 follows closely, while 1 lets the genre lead. Copy Break is unaffected." },
-            { tag: "03 / COPY", title: "Copy + Sample Tempo", text: isRu ? "Копируй брейк в собственном темпе семпла на 1–16 тактов. Семпл и MIDI-луп перезапускаются вместе, темп DAW не меняется." : "Copy a break at the sample's own tempo for 1–16 bars. The sample and MIDI loop restart together; the DAW tempo stays unchanged." },
-            { tag: "04 / TEMPO", title: isRu ? "Целые BPM и такты" : "Whole BPM and bars", text: isRu ? "Темп определяется целыми значениями, когда длина лупа это подтверждает, а четырёхтактовый луп больше не читается как три такта." : "Tempo lands on a whole BPM when the loop confirms it, and a four-bar loop is no longer read as three bars." },
-            { tag: "05 / MIDI", title: "Export Full MIDI", text: isRu ? "Одна дорожка как drum map: Kick 36, Snare 37, HiHat 38 и остальные инструменты на своих нотах, бас — ниже." : "One drum-map track: Kick 36, Snare 37, HiHat 38 and the other instruments on their own notes, with bass below." },
-            { tag: "06 / SOUNDS", title: isRu ? "Твои собственные звуки" : "Your own sounds", text: isRu ? "Загружай WAV, AIFF, FLAC, MP3 или OGG, несколько файлов сразу, или бросай звук прямо на дорожку. Он остаётся там после Generate." : "Load WAV, AIFF, FLAC, MP3 or OGG files, several at once, or drop a sound directly onto a lane. It stays there after Generate." },
-            { tag: "07 / TRAP", title: isRu ? "Точнее Luxury и Dark" : "Sharper Luxury and Dark", text: isRu ? "LuxuryTrap и DarkTrap доработаны. DarkTrap получил новый кит из 131 звука с 20 вариантами 808; выбранный 808 можно зафиксировать." : "LuxuryTrap and DarkTrap refined. DarkTrap gets a new 131-sound kit with 20 808s; lock the one you want to keep." },
-          ].map((item) => <article key={item.tag}><span>{item.tag}</span><h3>{item.title}</h3><p>{item.text}</p></article>)}
+          {beta9Updates.map((item) => <article key={item.title}><h3>{item.title}</h3><p>{item.text}</p></article>)}
         </div>
         <div className={styles.releaseLinks}>
-          <a href="#devlog">{isRu ? "Все изменения Beta 8" : "All Beta 8 changes"} ↓</a>
-          <a href="/hpdg/releases/beta8/HPDG_Beta8_Guide_EN.pdf" target="_blank" rel="noreferrer">{t.guideLabel} ↗</a>
-          <a href={`/hpdg/download?lang=${locale}`}>{isRu ? "Скачать по своему ключу" : "Download with your key"} ↗</a>
+          <a href="#devlog">{isRu ? "История версий" : "Release history"}</a>
+          <a href="/hpdg/releases/beta9/BETA-RELEASE.txt" target="_blank" rel="noreferrer">{isRu ? "Изменения Beta 9 (EN)" : "Beta 9 release notes"}</a>
+          <a href="/hpdg/releases/beta9/HPDG_VST3_Setup_0.1.0-beta.9.exe.sha256" download>SHA-256</a>
+          <a href={`/hpdg/download?lang=${locale}`}>{isRu ? "Скачать по своему ключу" : "Download with your key"}</a>
         </div>
       </section>
 
