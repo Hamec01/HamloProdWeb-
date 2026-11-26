@@ -15,6 +15,9 @@ import styles from "@/components/auth/account.module.css";
 import { prisma } from "@/lib/db/client";
 import { getPublicSessionState } from "@/lib/auth/public-session";
 import { getAccountSummary } from "@/lib/account/summary";
+import { getHpdgAccountAccess } from "@/lib/hpdg/account-access";
+import { EmailVerificationControls } from "@/components/auth/email-verification-controls";
+import { HpdgLicenseActions } from "@/components/auth/hpdg-license-actions";
 import { getLocale } from "@/lib/i18n-server";
 
 const paidStatuses = ["paid", "pending_free_checkout"];
@@ -22,6 +25,7 @@ type Query = {
   page?: string;
   grantsPage?: string;
   tab?: string;
+  verification?: string;
   q?: string;
   sort?: string;
 };
@@ -97,7 +101,8 @@ export default async function ProfilePage({
       </>
     );
   }
-  if (tab === "vst")
+  if (tab === "vst") {
+    const access = await getHpdgAccountAccess(userId);
     return (
       <>
         <header className={styles.heading}>
@@ -107,8 +112,8 @@ export default async function ProfilePage({
             </h1>
             <p className={styles.description}>
               {ru
-                ? "Установщики, бесплатные плагины и доступ по лицензионному ключу."
-                : "Installers, free plugins and license-key downloads."}
+                ? "Купленные плагины, ключи и актуальные установщики."
+                : "Your plugins, license keys and the latest installers."}
             </p>
           </div>
         </header>
@@ -134,22 +139,22 @@ export default async function ProfilePage({
           <article className={styles.plugin}>
             <SlidersHorizontal size={28} aria-hidden="true" />
             <h2>HPDG</h2>
-            <span className={styles.pending}>
-              {ru
-                ? "Доступ по ключу из письма"
-                : "Access with your emailed key"}
-            </span>
-            <p>
-              {ru
-                ? "Для скачивания покупки или обновления понадобится лицензионный ключ из письма о покупке."
-                : "Use the license key from your purchase email to download your purchase or update."}
-            </p>
-            <Link
-              className={styles.link}
-              href={`/hpdg/download?lang=${locale}`}
-            >
-              {ru ? "Скачать по ключу" : "Download with a key"}
-            </Link>
+            {"key" in access ? <>
+              <span className={styles.status}>{access.status === "purchased" ? (ru ? "Приобретено" : "Purchased") : (ru ? "Доступ предоставлен" : "Access granted")}</span>
+              <p>{ru ? "Твой ключ для плагина и актуальный установщик." : "Your plugin license key and the latest installer."}</p>
+              <HpdgLicenseActions licenseKey={access.key} locale={locale} />
+            </> : <>
+              {access.status === "verify_email" ? <>
+                <span className={styles.pending}>{ru ? "Подтверди почту" : "Confirm your email"}</span>
+                <p>{ru ? "Подтверди email аккаунта, чтобы увидеть HPDG, купленный на эту почту. Если покупал на другой адрес, войди с ним." : "Confirm your account email to see HPDG purchased with this address. If you used a different address at checkout, sign in with it."}</p>
+                <EmailVerificationControls locale={locale} initiallySent={query.verification === "sent"} />
+              </> : <>
+                <span className={styles.pending}>{ru ? "Не приобретено" : "Not purchased"}</span>
+                <p>{ru ? "Покупка на эту почту не найдена. Если покупал на другой адрес, войди с ним или используй ключ из письма." : "No purchase found for this email. If you used a different address at checkout, sign in with it or use your emailed key."}</p>
+                <Link className={`${styles.link} ${styles.primary}`} href={`/${locale}/vst/hpdg#support`}>{ru ? "Купить HPDG" : "Buy HPDG"}</Link>
+              </>}
+              <Link className={styles.link} href={`/hpdg/download?lang=${locale}`}>{ru ? "Скачать по ключу" : "Download with a key"}</Link>
+            </>}
           </article>
         </div>
         <Link className={`${styles.link} mt-6`} href={`/${locale}/vst`}>
@@ -157,6 +162,7 @@ export default async function ProfilePage({
         </Link>
       </>
     );
+  }
   if (tab === "points") {
     const [balance, total] = await Promise.all([
       prisma.loyaltyPoint.findUnique({

@@ -24,6 +24,14 @@ test("auth fallback uses the last section, never sends all new users to tracks",
   assert.equal(sectionHome("beats", "en"), "/beats");
   assert.equal(parseSection("https://evil.invalid"), null);
 });
+test("verification return permits only the exact confirmation page", () => {
+  const path = "/auth/verify-email?lang=ru";
+  assert.equal(safeReturnPath(path), path);
+  assert.equal(sectionForLocation("/auth/verify-email"), "vst");
+  for (const unsafe of ["/auth/verify-email/other", "/auth/verify-email/../login", "/auth/verify-email-other"]) {
+    assert.equal(safeReturnPath(unsafe), null);
+  }
+});
 test("untrusted return paths cannot leave the site, execute script or loop through auth", () => {
   for (const path of ["https://evil.invalid/", "//evil.invalid/", "/\\evil.invalid", "javascript:alert(1)", "/auth?next=/auth", "/api/auth/logout", "/admin", "/beats/../api/auth/logout", "/%2f%2fevil.invalid", "/beats/%5cevil", "/beats\n", "/beats%00", "/ru/auth", "/beats/%zz"]) {
     assert.equal(safeReturnPath(path), null, path);

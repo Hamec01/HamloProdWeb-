@@ -21,7 +21,7 @@ export function PublicAuthForm({
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = authReturnPath(searchParams.get("next"), rememberedSection, locale);
-  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [mode, setMode] = useState<"login" | "signup">(searchParams.get("mode") === "signup" ? "signup" : "login");
   const [formState, setFormState] = useState({ email: "", password: "" });
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -83,11 +83,23 @@ export function PublicAuthForm({
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 credentials: "same-origin",
-                body: JSON.stringify({ email: formState.email, password: formState.password }),
+                body: JSON.stringify({ email: formState.email, password: formState.password, next: nextPath, locale }),
               });
 
               if (response.ok) {
-                router.push(nextPath);
+                const result = await response.json();
+                const destination = new URL(nextPath, window.location.origin);
+                if (destination.pathname === "/auth/verify-email" && /^#token=[a-f0-9]{64}$/.test(window.location.hash)) {
+                  destination.hash = window.location.hash;
+                }
+                // Use a fresh document for the confirmation handoff. Client-router
+                // refreshes can preserve/append the previous fragment during login.
+                if (destination.pathname === "/auth/verify-email") {
+                  window.location.assign(`${destination.pathname}${destination.search}${destination.hash}`);
+                  return;
+                }
+                if (result.verificationEmailSent && destination.pathname === "/profile") destination.searchParams.set("verification", "sent");
+                router.push(`${destination.pathname}${destination.search}${destination.hash}`);
                 router.refresh();
                 return;
               }

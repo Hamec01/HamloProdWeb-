@@ -110,6 +110,7 @@ model User {
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
+  emailVerificationTokens EmailVerificationToken[]
   sessions         Session[]
   uploadIntents    UploadIntent[]
   orders           Order[]
@@ -857,4 +858,21 @@ model LoyaltyGrant {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   @@index([userId, createdAt, id])
   @@map("loyalty_grants")
+}
+
+/// One-time proof of account-email ownership. Raw tokens only exist in email links.
+model EmailVerificationToken {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email     String
+  tokenHash String    @unique @map("token_hash")
+  ipHash    String    @map("ip_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([userId, createdAt])
+  @@index([ipHash, createdAt])
+  @@map("email_verification_tokens")
 }

@@ -15,13 +15,14 @@ export function safeReturnPath(value: string | null | undefined): string | null 
     const url = new URL(value, "https://hamloprod.invalid");
     const path = decodeURIComponent(url.pathname);
     if (url.origin !== "https://hamloprod.invalid" || path.startsWith("//") || /[\\\u0000-\u001f\u007f]/.test(path)) return null;
-    if (!/^\/(?:(?:ru|en)(?:\/(?:beats|vst|ham|artists|tracks)(?:\/|$)|$)|(?:beats|checkout|orders|profile|tracks|artists)(?:\/|$)|hpdg\/download(?:\/|$)|$)/.test(path)) return null;
+    if (!/^\/(?:(?:ru|en)(?:\/(?:beats|vst|ham|artists|tracks)(?:\/|$)|$)|(?:beats|checkout|orders|profile|tracks|artists)(?:\/|$)|hpdg\/download(?:\/|$)|auth\/verify-email$|$)/.test(path)) return null;
     return `${url.pathname}${url.search}${url.hash}`;
   } catch { return null; }
 }
 export function sectionForLocation(pathname: string, search = ""): SiteSection | null {
   const path = pathname.replace(/^\/(ru|en)(?=\/|$)/, "");
   if (/^\/(beats|checkout|orders)(\/|$)/.test(path)) return "beats";
+  if (path === "/auth/verify-email") return "vst";
   if (/^\/vst(\/|$)/.test(path) || /^\/hpdg\/download(\/|$)/.test(path)) return "vst";
   if (/^\/(ham|tracks|artists)(\/|$)/.test(path)) return "music";
   const query = new URLSearchParams(search);

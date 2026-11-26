@@ -6,6 +6,10 @@
 
 export const DOWNLOAD_PAGE = "https://hamloprod.org/hpdg/download";
 
+export function accountEmailHref(locale: "ru" | "en", mode: "signup" | "login" = "signup") {
+  return `https://hamloprod.org/auth?lang=${locale}&mode=${mode}&next=${encodeURIComponent("/profile?tab=vst")}`;
+}
+
 export type KeyEmail = { subject: string; text: string; html: string };
 
 const escapeHtml = (value: string) =>
@@ -25,6 +29,10 @@ export function buildKeyEmail(input: { key: string }): KeyEmail {
     "",
     "Keep this email: the key is your access to downloads and updates.",
     "",
+    "Create an account using the same email you used at checkout, then confirm your email to see HPDG, your key and downloads in your account.",
+    `Register: ${accountEmailHref("en")}`,
+    `Already registered? Sign in: ${accountEmailHref("en", "login")}`,
+    "",
     "—",
     "",
     "Спасибо за покупку HPDG!",
@@ -37,6 +45,10 @@ export function buildKeyEmail(input: { key: string }): KeyEmail {
     "   Дальше новые версии приходят прямо в плагин.",
     "",
     "Сохрани это письмо: ключ — твой доступ к скачиванию и обновлениям.",
+    "",
+    "Создай аккаунт с email, указанным при покупке, и подтверди почту — HPDG, ключ и скачивание появятся в личном кабинете.",
+    `Регистрация: ${accountEmailHref("ru")}`,
+    `Уже есть аккаунт? Войти: ${accountEmailHref("ru", "login")}`,
     "",
     "HamloProd · https://hamloprod.org",
   ].join("\n");
@@ -53,6 +65,8 @@ export function buildKeyEmail(input: { key: string }): KeyEmail {
         <li>${en ? "Run the installer (Windows 10/11 x64, VST3). Close your DAW first." : "Запусти установщик (Windows 10/11 x64, VST3). DAW перед этим закрой."}</li>
         <li>${en ? "Open HPDG in your DAW, click <b>Update</b> in the header and enter the same key once. From then on new versions arrive right in the plugin." : "Открой HPDG в DAW, нажми <b>Update</b> в шапке и введи тот же ключ один раз. Дальше новые версии приходят прямо в плагин."}</li>
       </ol>
+      <p>${en ? "Create an account using the same email you used at checkout, then confirm your email to see HPDG, your key and downloads in your account." : "Создай аккаунт с email, указанным при покупке, и подтверди почту — HPDG, ключ и скачивание появятся в личном кабинете."}</p>
+      <p><a href="${escapeHtml(accountEmailHref(lang))}">${en ? "Create account" : "Создать аккаунт"}</a> · <a href="${escapeHtml(accountEmailHref(lang, "login"))}">${en ? "Sign in" : "Войти"}</a></p>
       <p style="margin:0;color:#666;font-size:13px">${en ? "Keep this email: the key is your access to downloads and updates." : "Сохрани это письмо: ключ — твой доступ к скачиванию и обновлениям."}</p>`;
   };
   const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#f4f4f4;font-family:Arial,Helvetica,sans-serif;color:#111">
@@ -94,6 +108,7 @@ export async function sendEmail(
 ): Promise<{ id: string | null }> {
   const response = await (options.fetchImpl ?? fetch)("https://api.resend.com/emails", {
     method: "POST",
+    signal: AbortSignal.timeout(15000),
     headers: {
       Authorization: `Bearer ${config.apiKey}`,
       "Content-Type": "application/json",

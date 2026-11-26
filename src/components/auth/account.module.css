@@ -91,6 +91,7 @@
   background: #24211c;
 }
 .primary {
+  color: #17140e;
   background: #d0b98e;
   border-color: #d0b98e;
   font-weight: 600;
@@ -486,3 +487,8 @@ a.primary {
     font-size: 14px;
   }
 }
+
+.licenseActions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
+.licenseKey { display: block; width: 100%; overflow-wrap: anywhere; user-select: all; font-size: 14px; }
+.licenseActions p { flex-basis: 100%; }
+.link:disabled { opacity: .6; cursor: wait; }
