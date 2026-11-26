@@ -13,7 +13,7 @@ function getContractNumber(orderId: string) {
 
 function resolvePreviewCurrency(order: Pick<OrderRow, "currency" | "market" | "contract_language">): CurrencyCode {
   const normalized = order.currency?.trim().toUpperCase();
-  if (normalized === "RUB" || normalized === "USD") return normalized;
+  if (normalized === "RUB" || normalized === "USD" || normalized === "EUR") return normalized;
   if (order.market === "ru" || order.contract_language === "ru") return "RUB";
   return "USD";
 }
@@ -88,7 +88,7 @@ export async function renderContractHtml(order: OrderRow, beat: { title: string;
   validatePreviewPayload(order, beat);
 
   const currency = resolvePreviewCurrency(order);
-  const finalPrice = resolvePreviewAmount(order);
+  const finalPrice = typeof order.amount_minor === "number" ? order.amount_minor / 100 : resolvePreviewAmount(order);
 
   const [seller, date_en] = await Promise.all([
     getSellerIdentity(),

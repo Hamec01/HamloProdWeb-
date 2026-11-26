@@ -5,7 +5,7 @@ import type { Prisma } from "@prisma/client";
  * Rendering/retrying a PDF never calls this function. */
 export async function awardSalePoints(tx: Prisma.TransactionClient, orderId: string) {
   const order = await tx.order.findUnique({ where: { id: orderId }, include: { beat: { select: { title: true } }, buyerUser: { select: { email: true } } } });
-  if (!order || order.finalPrice <= 0) return false;
+  if (!order || (order.amountMinor ?? order.finalPrice * 100) <= 0) return false;
   if (!order.buyerUserId || !order.buyerUser || !["paid", "pending_free_checkout"].includes(order.status)) return false;
   const claimed = await tx.order.updateMany({
     where: { id: orderId, loyaltyAwardedAt: null }, data: { loyaltyAwardedAt: new Date() },
@@ -17,6 +17,7 @@ export async function awardSalePoints(tx: Prisma.TransactionClient, orderId: str
     orderId, beatId: order.beatId, beatTitle: order.beat.title,
     userId: order.buyerUserId, userEmail: order.buyerUser.email,
     basePriceUsd: order.basePriceUsd, finalPriceUsd: order.finalPriceUsd,
+    amountMinor: order.amountMinor, currency: order.currency,
     discountPercent: order.discountPercent, pointsEarned: POINTS_PER_PURCHASE,
   } });
   await tx.loyaltyPoint.upsert({

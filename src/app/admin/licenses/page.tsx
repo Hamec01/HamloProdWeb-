@@ -33,6 +33,7 @@ export default async function AdminLicensesPage({ searchParams }: { searchParams
     <div className="space-y-6">
       <section className="case-panel p-6">
         <p className="text-xs uppercase tracking-[0.24em] text-[var(--color-paper-400)]">Exclusive sales</p>
+        <Link href="/admin/contracts/new" className="inline-block border border-amber-600 px-4 py-3 text-sm text-amber-200">Оформить новый договор</Link>
         <h1 className="mt-2 font-sans text-5xl uppercase tracking-[0.06em]">Заявки и лицензии</h1>
         <p className="mt-4 max-w-3xl text-sm leading-7 text-[var(--color-paper-200)]">
           Настройки продавца, ручное оформление продаж и PDF всех оплаченных заказов. Лицензии создаются по двуязычному шаблону LICENSEMAKER.
@@ -57,19 +58,19 @@ export default async function AdminLicensesPage({ searchParams }: { searchParams
         {stripeRequests.map((order) => <div key={order.id} className="flex flex-wrap justify-between gap-3 border border-stone-700 p-4 text-sm"><span>{order.beat.title} · {order.buyerName || order.buyerEmail}</span><Link href={`/orders/${order.id}`} className="text-amber-200 underline">Открыть платёж / проверить статус</Link></div>)}
       </section> : null}
 
-      <ManualLicenseRequests archived={archived} orders={requests.map((order) => ({ id: order.id, beatTitle: order.beat.title, beatSlug: order.beat.slug, deliveryReady: Boolean(order.beat.archiveKey || order.beat.delivery), buyerName: order.buyerName || order.buyerEmail, buyerEmail: order.buyerEmail, amount: order.finalPrice, currency: order.currency, hasContract: Boolean(order.termsAcceptedAt && order.personalDataConsentAt && order.contract?.htmlSnapshot.startsWith("<!doctype html>")), newMessage: Boolean(order.messages[0] && (!order.adminLastReadAt || order.messages[0].createdAt > order.adminLastReadAt)), reservationExpiresAt: order.beat.reservationOrderId === order.id ? order.beat.reservationExpiresAt?.toISOString() ?? null : null }))} />
+      <ManualLicenseRequests archived={archived} orders={requests.map((order) => ({ id: order.id, beatTitle: order.beat.title, beatSlug: order.beat.slug, deliveryReady: Boolean(order.beat.archiveKey || order.beat.delivery), buyerName: order.buyerName || order.buyerEmail, buyerEmail: order.buyerEmail, amount: order.amountMinor === null ? order.finalPrice : order.amountMinor / 100, currency: order.currency, hasContract: Boolean(order.termsAcceptedAt && order.personalDataConsentAt && order.contract?.htmlSnapshot.startsWith("<!doctype html>")), newMessage: Boolean(order.messages[0] && (!order.adminLastReadAt || order.messages[0].createdAt > order.adminLastReadAt)), reservationExpiresAt: order.beat.reservationOrderId === order.id ? order.beat.reservationExpiresAt?.toISOString() ?? null : null }))} />
 
       <AdminLicenseManager
         beats={beats}
         deliveryReadyBeatIds={deliveryBeats.map((beat) => beat.id)}
-        canCreateSales
+        canCreateSales={false}
         sales={orders.map((order) => ({
           id: order.id,
           beatTitle: order.beat.title,
           buyerName: order.buyerName ?? order.buyerEmail,
           buyerEmail: order.buyerEmail,
-          amount: order.finalPrice,
-          currency: order.currency === "RUB" ? "RUB" as const : "USD" as const,
+          amount: order.amountMinor === null ? order.finalPrice : order.amountMinor / 100,
+          currency: order.currency === "EUR" ? "EUR" as const : order.currency === "RUB" ? "RUB" as const : "USD" as const,
           createdAt: order.createdAt.toISOString(),
           hasPdf: order.contractPdfKey !== null,
           emailStatus: order.receiptEmails[0]?.status ?? null,

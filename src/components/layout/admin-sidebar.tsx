@@ -3,6 +3,10 @@ import { AdminLogoutButton } from "@/components/admin/admin-logout-button";
 
 const adminNavigation = [
   { href: "/admin/dashboard", label: "Dashboard" },
+  { href: "/admin/contracts/new", label: "Новый договор" },
+  { href: "/admin/contracts", label: "История договоров" },
+  { href: "/admin/customers", label: "Покупатели" },
+  { href: "/admin/contracts/seller", label: "Настройки продавца" },
   { href: "/admin/beats", label: "Beats CRUD" },
   { href: "/admin/licenses", label: "Продажи / сообщения" },
   { href: "/admin/users", label: "Пользователи" },

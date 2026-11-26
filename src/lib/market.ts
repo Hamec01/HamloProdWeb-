@@ -2,14 +2,14 @@ import type { Beat } from "@/types";
 import type { Locale } from "@/lib/i18n";
 
 export type Market = "global" | "ru";
-export type CurrencyCode = "USD" | "RUB";
+export type CurrencyCode = "USD" | "RUB" | "EUR";
 export type PaymentProvider = "paypal" | "lava" | "stripe" | "contact";
 export type SectorKey = "beats" | "vst" | "ham" | "artists";
 
 export type MarketContext = {
   locale: Locale;
   market: Market;
-  currency: CurrencyCode;
+  currency: "USD" | "RUB";
   paymentProvider: PaymentProvider;
   defaultBeatPrice: number;
 };
@@ -46,7 +46,7 @@ export function formatMarketMoney(amount: number, currency: CurrencyCode, locale
   return new Intl.NumberFormat(locale === "ru" ? "ru-RU" : "en-US", {
     style: "currency",
     currency,
-    maximumFractionDigits: 0,
+    maximumFractionDigits: Number.isInteger(amount) ? 0 : 2,
   }).format(amount);
 }
 

@@ -11,7 +11,7 @@ import { toPublicBeat, toBeatRecord } from "@/lib/data/beat-mappers";
 const enabled = process.env.LICENSE_INTEGRATION_TEST === "1";
 
 test("Stripe inventory claim, private Drive delivery and signed idempotent payment fulfillment", { skip: !enabled, timeout: 45000 }, async (t) => {
-  assert.ok(new URL(process.env.DATABASE_URL!).pathname.endsWith("/hamloprod_license_test"));
+  assert.ok(["/hamloprod_license_test", "/hamloprod_contract_workspace_test"].includes(new URL(process.env.DATABASE_URL!).pathname));
   const concurrent = new PrismaClient({ datasourceUrl: process.env.DATABASE_URL });
   const originalKey = process.env.STRIPE_SECRET_KEY, originalWebhook = process.env.STRIPE_WEBHOOK_SECRET;
   process.env.STRIPE_SECRET_KEY = "sk_test_isolated_fixture"; process.env.STRIPE_WEBHOOK_SECRET = "whsec_isolated_fixture";

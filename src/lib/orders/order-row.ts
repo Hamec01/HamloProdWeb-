@@ -18,6 +18,7 @@ export type OrderRow = {
   buyer_phone: string | null;
   buyer_full_name: string | null;
   buyer_stage_name: string | null;
+  amount_minor?: number | null;
   base_price: number | null;
   final_price: number | null;
   base_price_usd: number | null;
@@ -53,6 +54,7 @@ export function toOrderRow(o: PrismaOrder): OrderRow {
     buyer_phone: o.buyerPhone,
     buyer_full_name: o.buyerFullName,
     buyer_stage_name: o.buyerStageName,
+    amount_minor: o.amountMinor,
     base_price: o.basePrice,
     final_price: o.finalPrice,
     base_price_usd: o.basePriceUsd,

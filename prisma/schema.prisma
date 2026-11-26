@@ -130,6 +130,8 @@ model User {
   pointGrants LoyaltyGrant[] @relation("GrantRecipient")
   awardedGrants LoyaltyGrant[] @relation("GrantAuthor")
   licenseProfile BuyerLicenseProfile?
+  customerContacts BuyerContact[]
+  authoredContractDrafts AdminContractDraft[]
 
   @@index([artistId])
   @@map("users")
@@ -436,6 +438,7 @@ model Order {
   finalPrice           Int       @default(0) @map("final_price")
   discountPercent      Int       @default(0) @map("discount_percent")
   currency             String    @default("USD")
+  amountMinor          Int?      @map("amount_minor")
   market               String    @default("global")
   provider             String    @default("stripe")
   paymentProvider      String?   @map("payment_provider")
@@ -458,6 +461,7 @@ model Order {
   updatedAt            DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   contract Contract?
+  adminDraft AdminContractDraft?
   receiptEmails OrderReceiptEmail[]
   messages OrderMessage[]
   heldBeats Beat[] @relation("HeldBeatOrder")
@@ -529,6 +533,8 @@ model BeatPurchase {
   basePriceUsd    Int      @map("base_price_usd")
   discountPercent Int      @map("discount_percent")
   finalPriceUsd   Int      @map("final_price_usd")
+  amountMinor     Int?     @map("amount_minor")
+  currency        String?
   pointsEarned    Int      @default(1) @map("points_earned")
   orderId         String?  @map("order_id") @db.Uuid
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -875,4 +881,43 @@ model EmailVerificationToken {
   @@index([userId, createdAt])
   @@index([ipHash, createdAt])
   @@map("email_verification_tokens")
+}
+
+model BuyerContact {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  importKey String? @unique @map("import_key")
+  email String? @unique @db.Citext
+  fullName String @map("full_name")
+  stageName String @default("") @map("stage_name")
+  country String @default("")
+  city String @default("")
+  address String @default("")
+  phone String @default("")
+  notes String @default("")
+  userId String? @map("user_id") @db.Uuid
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  archivedAt DateTime? @map("archived_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  drafts AdminContractDraft[]
+  @@index([userId])
+  @@map("buyer_contacts")
+}
+
+model AdminContractDraft {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  version Int @default(1)
+  state String @default("draft")
+  payload Json
+  sellerSnapshot Json @map("seller_snapshot")
+  contactId String? @map("contact_id") @db.Uuid
+  contact BuyerContact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  createdById String @map("created_by_id") @db.Uuid
+  createdBy User @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  orderId String? @unique @map("order_id") @db.Uuid
+  order Order? @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  @@index([state, updatedAt])
+  @@map("admin_contract_drafts")
 }

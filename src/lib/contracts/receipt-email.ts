@@ -22,7 +22,7 @@ export function buildReceiptEmail(input: ReceiptInput) {
   return { from: RECEIPT_FROM, to: [input.email], reply_to: "hello@hamloprod.org", subject: `${ru ? "Твой бит и лицензия" : "Your beat and license"} — ${input.title.replace(/[\r\n]/g, " ").slice(0, 180)}`, text, html, attachments: [{ filename: `HamloProd-${input.orderId}.pdf`, content: Buffer.from(input.pdf).toString("base64") }] };
 }
 
-export type ReceiptResult = { status: "sent" | "pending" | "failed"; errorCode?: string };
+export type ReceiptResult = { status: "sent" | "pending" | "failed" | "skipped"; errorCode?: string };
 type ReceiptDeps = { db: typeof prisma; pdfDownload: typeof contractPdfDownload; fetchImpl: typeof fetch; apiKey: string | undefined };
 const defaults = (): ReceiptDeps => ({ db: prisma, pdfDownload: contractPdfDownload, fetchImpl: fetch, apiKey: process.env.RESEND_API_KEY?.trim() });
 
@@ -34,6 +34,7 @@ export async function sendOrderReceipt(orderId: string, requestKey = "automatic"
   try {
     const order = await deps.db.order.findUnique({ where: { id: orderId }, select: { status: true, licenseType: true, buyerEmail: true, contractLanguage: true, deliveryMp3Url: true, deliveryArchiveKey: true, beat: { select: { title: true } } } });
     if (!order || !["paid", "pending_free_checkout"].includes(order.status) || order.licenseType !== "exclusive") return { status: "failed", errorCode: "ORDER_NOT_PAID" };
+    if (!order.buyerEmail?.trim()) return { status: "skipped", errorCode: "NO_EMAIL" };
     if (!deps.apiKey) return { status: "failed", errorCode: "MAIL_NOT_CONFIGURED" };
     let job = await deps.db.orderReceiptEmail.findUnique({ where: { dedupeKey } });
     if (!job) {
