@@ -1,0 +1,11 @@
+# Publish runtime source and assets only.
+.env*
+.git
+.next
+node_modules
+/docs/
+/deploy/
+/supabase/
+/Assets/
+.vscode
+/scripts/qa/
