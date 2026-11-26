@@ -27,7 +27,7 @@ export async function PUT(request: Request, { params }: Context) {
     if (!beat) return NextResponse.json({ error: "Бит не найден." }, { status: 404 });
     if (input.data.url) await prisma.beatDelivery.upsert({ where: { beatId }, create: { beatId, url: input.data.url }, update: { url: input.data.url } });
     else await prisma.beatDelivery.deleteMany({ where: { beatId } });
-    revalidatePath("/admin/licenses"); revalidatePath("/beats"); revalidatePath(`/beats/${beat.slug}`);
+    revalidatePath("/admin/beats"); revalidatePath("/admin/licenses"); revalidatePath("/beats"); revalidatePath(`/beats/${beat.slug}`);
     return NextResponse.json({ ok: true }, { headers: privateHeaders });
   } catch (error) { return userError(error); }
 }

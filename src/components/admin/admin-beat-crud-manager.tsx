@@ -84,7 +84,8 @@ function buildPayload(values: FormShape) {
   };
 }
 
-export function AdminBeatCrudManager({ beats }: { beats: AdminBeat[] }) {
+export function AdminBeatCrudManager({ beats, linkedBeatIds }: { beats: AdminBeat[]; linkedBeatIds: string[] }) {
+  const linkedBeats = useMemo(() => new Set(linkedBeatIds), [linkedBeatIds]);
   const router = useRouter();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -335,7 +336,9 @@ export function AdminBeatCrudManager({ beats }: { beats: AdminBeat[] }) {
         beat.hasCover ? "cover" : "—",
         beat.hasPreview ? "preview" : "—",
         beat.hasMaster ? "wav" : "—",
-        beat.hasArchive ? "zip" : "—",
+        <span key={`delivery-${beat.id}`} className={beat.hasArchive || linkedBeats.has(beat.id) ? "text-amber-200" : "text-stone-500"} title={beat.hasArchive || linkedBeats.has(beat.id) ? "Файл для продажи прикреплён" : "Нет ZIP и ссылки для выдачи после покупки"}>
+          {beat.hasArchive ? (linkedBeats.has(beat.id) ? "ZIP + LINK" : "ZIP") : linkedBeats.has(beat.id) ? "LINK" : "—"}
+        </span>,
         beat.bpm ?? "—",
         `$${beat.priceUsd} / ₽${beat.priceRub}`,
         <span key={`s-${beat.id}`} className="text-[11px] uppercase tracking-wider">{beat.status}{beat.publishedAt ? "" : " (unpublished)"}</span>,
@@ -360,7 +363,7 @@ export function AdminBeatCrudManager({ beats }: { beats: AdminBeat[] }) {
         </div>,
       ]),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [beats, editingId, postingTelegramId],
+    [beats, editingId, postingTelegramId, linkedBeats],
   );
 
   const field = "w-full border border-[var(--color-line)] bg-[rgba(255,255,255,0.03)] px-4 py-3";
@@ -516,8 +519,8 @@ export function AdminBeatCrudManager({ beats }: { beats: AdminBeat[] }) {
 
       <AdminCollectionTable
         title="Existing beats"
-        description="Private beats are hidden from the public catalogue."
-        columns={["Play", "Title", "Cover", "Preview", "WAV", "ZIP", "BPM", "Price", "Status", "Actions"]}
+        description="ZIP / LINK — файл для продажи прикреплён. Прочерк — нет ни ZIP, ни ссылки. Private beats are hidden from the public catalogue."
+        columns={["Play", "Title", "Cover", "Preview", "WAV", "ZIP / LINK", "BPM", "Price", "Status", "Actions"]}
         rows={rows}
       />
     </div>
