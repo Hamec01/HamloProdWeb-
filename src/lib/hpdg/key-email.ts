@@ -1,5 +1,5 @@
 /**
- * License-key email (English first, Russian below) and sending through the Resend
+ * English-only license-key email and sending through the Resend
  * REST API. No SDK; `fetch` is injectable for tests. The key is the only secret in
  * the message — no installer link (the download page asks for the key).
  */
@@ -33,51 +33,27 @@ export function buildKeyEmail(input: { key: string }): KeyEmail {
     `Register: ${accountEmailHref("en")}`,
     `Already registered? Sign in: ${accountEmailHref("en", "login")}`,
     "",
-    "—",
-    "",
-    "Спасибо за покупку HPDG!",
-    "",
-    `Твой ключ лицензии: ${key}`,
-    "",
-    `1. Скачай HPDG: ${DOWNLOAD_PAGE}?lang=ru (там введи ключ).`,
-    "2. Запусти установщик (Windows 10/11 x64, VST3). DAW перед этим закрой.",
-    "3. Открой HPDG в DAW, нажми Update в шапке и введи тот же ключ один раз.",
-    "   Дальше новые версии приходят прямо в плагин.",
-    "",
-    "Сохрани это письмо: ключ — твой доступ к скачиванию и обновлениям.",
-    "",
-    "Создай аккаунт с email, указанным при покупке, и подтверди почту — HPDG, ключ и скачивание появятся в личном кабинете.",
-    `Регистрация: ${accountEmailHref("ru")}`,
-    `Уже есть аккаунт? Войти: ${accountEmailHref("ru", "login")}`,
-    "",
     "HamloProd · https://hamloprod.org",
   ].join("\n");
 
   const k = escapeHtml(key);
-  const block = (lang: "en" | "ru") => {
-    const en = lang === "en";
-    return `
-      <p style="margin:0 0 16px">${en ? "Thanks for buying HPDG!" : "Спасибо за покупку HPDG!"}</p>
-      <p style="margin:0 0 6px;color:#666;font-size:13px">${en ? "Your license key" : "Твой ключ лицензии"}</p>
-      <p style="margin:0 0 20px;font-family:Consolas,Menlo,monospace;font-size:22px;letter-spacing:1px;font-weight:bold">${k}</p>
-      <ol style="margin:0 0 16px;padding-left:20px;line-height:1.6">
-        <li>${en ? "Download HPDG" : "Скачай HPDG"}: <a href="${DOWNLOAD_PAGE}?lang=${lang}">${DOWNLOAD_PAGE.replace("https://", "")}</a> ${en ? "(enter the key there)." : "(там введи ключ)."}</li>
-        <li>${en ? "Run the installer (Windows 10/11 x64, VST3). Close your DAW first." : "Запусти установщик (Windows 10/11 x64, VST3). DAW перед этим закрой."}</li>
-        <li>${en ? "Open HPDG in your DAW, click <b>Update</b> in the header and enter the same key once. From then on new versions arrive right in the plugin." : "Открой HPDG в DAW, нажми <b>Update</b> в шапке и введи тот же ключ один раз. Дальше новые версии приходят прямо в плагин."}</li>
-      </ol>
-      <p>${en ? "Create an account using the same email you used at checkout, then confirm your email to see HPDG, your key and downloads in your account." : "Создай аккаунт с email, указанным при покупке, и подтверди почту — HPDG, ключ и скачивание появятся в личном кабинете."}</p>
-      <p><a href="${escapeHtml(accountEmailHref(lang))}">${en ? "Create account" : "Создать аккаунт"}</a> · <a href="${escapeHtml(accountEmailHref(lang, "login"))}">${en ? "Sign in" : "Войти"}</a></p>
-      <p style="margin:0;color:#666;font-size:13px">${en ? "Keep this email: the key is your access to downloads and updates." : "Сохрани это письмо: ключ — твой доступ к скачиванию и обновлениям."}</p>`;
-  };
-  const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#f4f4f4;font-family:Arial,Helvetica,sans-serif;color:#111">
+  const html = `<!doctype html><html lang="en"><body style="margin:0;padding:24px;background:#f4f4f4;font-family:Arial,Helvetica,sans-serif;color:#111">
   <div style="max-width:560px;margin:0 auto;background:#fff;padding:28px;border-radius:8px">
-    ${block("en")}
-    <hr style="border:0;border-top:1px solid #ddd;margin:28px 0">
-    ${block("ru")}
+    <p style="margin:0 0 16px">Thanks for buying HPDG!</p>
+    <p style="margin:0 0 6px;color:#666;font-size:13px">Your license key</p>
+    <p style="margin:0 0 20px;font-family:Consolas,Menlo,monospace;font-size:22px;letter-spacing:1px;font-weight:bold">${k}</p>
+    <ol style="margin:0 0 16px;padding-left:20px;line-height:1.6">
+      <li>Download HPDG: <a href="${DOWNLOAD_PAGE}?lang=en">${DOWNLOAD_PAGE.replace("https://", "")}</a> (enter the key there).</li>
+      <li>Run the installer (Windows 10/11 x64, VST3). Close your DAW first.</li>
+      <li>Open HPDG in your DAW, click <b>Update</b> in the header and enter the same key once. From then on new versions arrive right in the plugin.</li>
+    </ol>
+    <p>Create an account using the same email you used at checkout, then confirm your email to see HPDG, your key and downloads in your account.</p>
+    <p><a href="${escapeHtml(accountEmailHref("en"))}">Create account</a> · <a href="${escapeHtml(accountEmailHref("en", "login"))}">Sign in</a></p>
+    <p style="margin:0;color:#666;font-size:13px">Keep this email: the key is your access to downloads and updates.</p>
     <p style="margin:28px 0 0;color:#999;font-size:12px">HamloProd · <a href="https://hamloprod.org" style="color:#999">hamloprod.org</a></p>
   </div></body></html>`;
 
-  return { subject: "Your HPDG license key / Твой ключ HPDG", text, html };
+  return { subject: "Your HPDG license key", text, html };
 }
 
 export type MailConfig = { apiKey: string; from: string; replyTo?: string | null };

@@ -4,28 +4,29 @@ import { accountEmailHref, buildKeyEmail, getMailConfig, MailNotConfiguredError,
 
 test("key email invites both new and existing users to their VST library", () => {
   const mail = buildKeyEmail({ key: "HPDG-7K3M-2Q9X-ABCD-EF01" });
-  for (const locale of ["ru", "en"] as const) {
-    for (const mode of ["signup", "login"] as const) {
-      const url = new URL(accountEmailHref(locale, mode));
-      assert.equal(url.origin, "https://hamloprod.org");
-      assert.equal(url.searchParams.get("mode"), mode);
-      assert.equal(url.searchParams.get("lang"), locale);
-      assert.equal(url.searchParams.get("next"), "/profile?tab=vst");
-      assert.equal(url.searchParams.has("email"), false);
-      assert.ok(mail.text.includes(url.href));
-      assert.ok(mail.html.includes(url.href.replaceAll("&", "&amp;")));
-    }
+  for (const mode of ["signup", "login"] as const) {
+    const url = new URL(accountEmailHref("en", mode));
+    assert.equal(url.origin, "https://hamloprod.org");
+    assert.equal(url.searchParams.get("mode"), mode);
+    assert.equal(url.searchParams.get("lang"), "en");
+    assert.equal(url.searchParams.get("next"), "/profile?tab=vst");
+    assert.equal(url.searchParams.has("email"), false);
+    assert.ok(mail.text.includes(url.href));
+    assert.ok(mail.html.includes(url.href.replaceAll("&", "&amp;")));
   }
 });
 
-test("email carries the key, the download page in both languages and no installer link", () => {
+test("key email is entirely English and carries the key and English download link", () => {
   const mail = buildKeyEmail({ key: "HPDG-7K3M-2Q9X-ABCD-EF01" });
   for (const body of [mail.text, mail.html]) {
     assert.ok(body.includes("HPDG-7K3M-2Q9X-ABCD-EF01"));
-    assert.ok(body.includes("hpdg/download?lang=en") && body.includes("hpdg/download?lang=ru"));
+    assert.ok(body.includes("hpdg/download?lang=en"));
+    assert.ok(!body.includes("lang=ru"));
+    assert.doesNotMatch(body, /[А-Яа-яЁё]/);
+    assert.equal(body.split("HPDG-7K3M-2Q9X-ABCD-EF01").length - 1, 1);
     assert.ok(!body.includes("contabostorage") && !body.includes(".exe"));
   }
-  assert.match(mail.subject, /HPDG/);
+  assert.equal(mail.subject, "Your HPDG license key");
 });
 
 test("config: API key required, default sender", () => {
