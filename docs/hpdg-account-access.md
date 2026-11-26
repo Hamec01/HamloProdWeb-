@@ -175,3 +175,19 @@ The native Vercel authenticated fetch independently returned 200 and the correct
 EN confirmation page. All eight local RU/EN page/width checks passed; the earlier
 isolated full buyer-flow browser checks had no JavaScript errors. The temporary
 local preview server was stopped.
+
+## English-only key emails — 26 November 2026
+
+At the owner's request, application commit `a7bf3e8` removes the Russian
+translation from the license email subject, plain text and HTML. The email now
+uses English download, registration and sign-in links. Stripe fulfillment and
+the administrator's existing "на email" action share this template.
+
+Ten focused mail/webhook/verification tests passed, followed by the four updated
+key-email tests and ESLint. The production build and TypeScript check succeeded.
+READY deployment `dpl_8V4dYDfJC3uNz9qyKu1JpkBdXTc4`
+(`https://hamlo-prod-mxjv418ta-inkeritm-4372s-projects.vercel.app`) was promoted;
+both `hamloprod.org` and `hamlo-prod-web.vercel.app` were verified to point to it.
+The deployment error/fatal log scan returned no entries. No emails were sent as
+part of this change. Previous production retained:
+`dpl_8JCx9AS6qLSLQM1LxFRkRYupXNhj`.
