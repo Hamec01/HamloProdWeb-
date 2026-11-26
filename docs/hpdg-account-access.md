@@ -107,4 +107,71 @@ mail-failure recovery passed. Desktop and 320px/390px screenshots were inspected
 there were no browser JavaScript errors. A client-router fragment duplication
 found in QA was fixed by using full document navigation for confirmation/login
 handoffs. No real payments, customer emails or production database writes were
-performed. This change has not been deployed.
+performed during implementation. Publication is recorded below.
+
+
+## Publication — 26 November 2026
+
+The user approved application of the migration and publication. Migration
+`20261126180000_hpdg_account_access` was applied to the primary `hamloprod`
+database. SELECT/INSERT/UPDATE/DELETE privileges for `hamloprod_app` and the
+normalized-license-email index were verified. No customer purchase rows were
+modified or backfilled.
+
+Application commit `ee02e4f`, with upload exclusions in `0b6a662`, was built
+remotely using the existing production environment as deployment
+`dpl_7LSvVJxaZpJysH7BEkueq36zLWWd`:
+`https://hamlo-prod-korrnbr52-inkeritm-4372s-projects.vercel.app`.
+The source upload was checked against all tracked runtime source and assets;
+local environment files, internal documents, deployment credentials and QA
+scripts were excluded. The remote production build completed successfully.
+
+Before promotion, the protected deployment passed HTTP checks for both auth
+languages and the existing Beta 9 product pages. A temporary synthetic account
+was registered with a beats return destination so no email was sent. A temporary
+manual grant and one-time token exercised the unverified access guard, explicit
+confirmation, replay rejection, normalized-email matching, server-side identity
+selection, private cabinet rendering and current Beta 9 installer download. A
+1,024-byte range of the signed installer returned 206. Revocation immediately
+denied access. The synthetic user, license, confirmation token, public session
+and download ticket were deleted after the checks. Purchased classification and
+mail delivery behavior were covered by the earlier isolated tests; production
+QA did not fabricate a paid sale or call the email provider.
+
+Native Vercel promotion completed and both `hamloprod.org` and
+`hamlo-prod-web.vercel.app` were verified to point to this deployment. Canonical
+HTTP checks passed for RU/EN confirmation pages, signup entry, the unchanged
+Beta 9 product/metadata endpoints, and authentication/no-store guards on all
+three new POST endpoints. The deployment error/fatal log scan found no entries.
+
+Previous production deployment retained for rollback:
+`dpl_9n9pe1E1w9xRTG5ryttfuxc9gNBi`. The additive migration is compatible with
+that application version and does not need reversal for an application rollback.
+Existing buyers were not emailed. Real inbox delivery remains untested.
+
+A final live-browser check found an existing intrinsic-width problem on the
+Russian registration heading at 390px. Follow-up application commit `62aed17`
+constrains the auth/confirmation panels to the available width and scales the
+registration heading on mobile. The local RU/EN 320px/390px checks passed and
+the staged production HTML was verified before promotion.
+
+Final READY production deployment:
+`dpl_8JCx9AS6qLSLQM1LxFRkRYupXNhj`
+(`https://hamlo-prod-c2oka739z-inkeritm-4372s-projects.vercel.app`). Both canonical
+aliases point to this deployment. The final deployment's error/fatal log scan
+found no entries. The prior functional release
+`dpl_7LSvVJxaZpJysH7BEkueq36zLWWd` is also retained.
+
+A read-only aggregate check confirmed three existing active paid licenses with
+payment references: two Stripe webhook licenses and one imported Stripe CSV
+license. No buyer identities or keys were exported or changed.
+
+Canonical Chromium checks confirmed RU registration/confirmation and EN
+registration at 320px/390px. The last anonymous EN confirmation navigation was
+interrupted by Vercel's bot challenge (`x-vercel-mitigated: challenge`), which
+subsequently affected the automated client's direct requests. This is recorded
+as a verification limitation; firewall/protection settings were not changed.
+The native Vercel authenticated fetch independently returned 200 and the correct
+EN confirmation page. All eight local RU/EN page/width checks passed; the earlier
+isolated full buyer-flow browser checks had no JavaScript errors. The temporary
+local preview server was stopped.
