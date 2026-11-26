@@ -68,3 +68,28 @@ to Git, logs or deployment artifacts.
 
 Template editing, distributor certificates, backup UI and historical desktop
 contract imports remain outside this phase.
+
+## Publication — 27 November 2026
+
+Application commit `1ede546`, built from the then-current production baseline
+`be94916`, was published as deployment `dpl_6p1DQZLD6LqZbiieutjpYRcembRK` and
+promoted to `hamloprod.org`. The reviewed migration applied successfully; runtime
+DML privileges were verified and existing user/order/purchase counts did not
+change. The two authorized private desktop contacts were imported; repeating the
+import added zero records and preserved existing values.
+
+Validation: production build and changed-file ESLint passed; the full library
+run reported 283 passed, 10 opt-in integrations skipped, zero failures. Workspace
+and template focused tests passed (4 tests), as did the explicitly enabled Stripe
+delivery integration. Browser QA passed the complete manual sale, PDF download,
+account delivery, points, ownership, roles, CSRF and responsive form flow. Its
+private PDF objects and database fixtures were deleted successfully. The isolated
+QA database, QA database role and temporary credential were removed.
+
+Before promotion, authenticated deployment probes returned HTTP 200 for all new
+admin pages and existing sales; anonymous contact and preview access returned
+401. A read-only browser check on the promoted site verified both imported
+contacts, the client creation form, client prefilling, all eight editor sections,
+320/390/1440 widths and the collapsible admin menu. Temporary verification sessions
+were deleted. No real customer emails, payments or production test orders were
+created. Deployment runtime error/fatal log groups were empty during verification.
