@@ -15,7 +15,7 @@ export function ConfirmEmailForm({ authenticated, email, locale }: { authenticat
     setToken(/^[a-f0-9]{64}$/.test(candidate) ? candidate : "");
   }, []);
   const returnPath = `/auth/verify-email?lang=${locale}`;
-  return <section className="case-panel mx-auto max-w-xl space-y-5 p-6">
+  return <section className="case-panel mx-auto w-full min-w-0 max-w-xl break-words space-y-5 p-6">
     <h1 className="text-2xl">{ru ? "Подтверждение почты" : "Confirm your email"}</h1>
     {authenticated ? <>
       <p>{ru ? `Подтверди адрес ${email}, чтобы открыть свои покупки HPDG.` : `Confirm ${email} to access your HPDG purchases.`}</p>

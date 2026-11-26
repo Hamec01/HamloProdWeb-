@@ -56,6 +56,11 @@ try {
   const ownerContext = await browser.createBrowserContext();
   const owner = await pageFor(ownerContext);
   await owner.goto(`${base}/auth?lang=ru&mode=signup&next=%2Fprofile%3Ftab%3Dvst`);
+  for (const width of [320, 390]) {
+    await owner.setViewport({ width, height: 844 });
+    assert.ok(await owner.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  }
+  await owner.setViewport({ width: 1440, height: 1000 });
   assert.match(await owner.$eval('form button[type="submit"]', (e) => e.textContent), /Создать аккаунт/);
   await submitAuth(owner, email);
   await owner.waitForSelector('[data-account-shell]');

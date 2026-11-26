@@ -58,10 +58,10 @@ export function PublicAuthForm({
         };
 
   return (
-    <section className="case-panel mx-auto max-w-xl space-y-6 p-6">
+    <section className="case-panel mx-auto w-full min-w-0 max-w-xl space-y-6 p-6">
       <div>
         <p className="text-xs uppercase tracking-[0.24em] text-[var(--color-paper-400)]">HamloProd</p>
-        <h1 className="mt-2 font-sans text-5xl uppercase tracking-[0.06em]">{copy.heading}</h1>
+        <h1 className="mt-2 break-words font-sans text-3xl uppercase tracking-[0.06em] sm:text-5xl">{copy.heading}</h1>
         <p className="mt-4 text-sm leading-7 text-[var(--color-paper-200)]">{copy.note}</p>
       </div>
 
