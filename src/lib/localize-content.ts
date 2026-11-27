@@ -1,17 +1,18 @@
+import { getMoodLabel } from "@/lib/beats-taxonomy";
 import { maybeAutoTranslate } from "@/lib/auto-translate";
 import type { Locale } from "@/lib/i18n";
 import type { Artist, Beat, Post, Track } from "@/types";
 
 export async function localizeBeats(beats: Beat[], locale: Locale): Promise<Beat[]> {
   if (locale !== "en") {
-    return beats;
+    return beats.map((beat) => ({ ...beat, mood: beat.mood ? getMoodLabel(beat.mood, locale) : beat.mood }));
   }
 
   return Promise.all(
     beats.map(async (beat) => ({
       ...beat,
       title: await maybeAutoTranslate(beat.title, locale),
-      mood: beat.mood ? await maybeAutoTranslate(beat.mood, locale) : beat.mood,
+      mood: beat.mood ? await maybeAutoTranslate(getMoodLabel(beat.mood, locale), locale) : beat.mood,
       description: beat.description ? await maybeAutoTranslate(beat.description, locale) : beat.description,
     })),
   );

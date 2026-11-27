@@ -7,7 +7,7 @@ export function AdminWorkspace({ children, navigation }: { children: ReactNode; 
   const menu = useRef<HTMLDialogElement>(null);
 
   return (
-    <div className="min-h-screen w-full px-4 py-6 pb-32 sm:px-6 lg:px-8">
+    <div data-admin-workspace className="min-h-screen w-full px-4 py-6 pb-32 sm:px-6 lg:px-8">
       <div className="mb-6 flex flex-wrap items-center gap-4">
         <button
           type="button"

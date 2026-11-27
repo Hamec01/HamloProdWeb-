@@ -10,7 +10,7 @@ import { useForm } from "react-hook-form";
 import { AdminBeatPlayButton } from "@/components/admin/admin-beat-play-button";
 import { AdminCollectionTable } from "@/components/admin/admin-collection-table";
 import { Button } from "@/components/ui/button";
-import { BEAT_GENRES, BEAT_MOODS, BEAT_SUBSTYLES, getGenreLabel } from "@/lib/beats-taxonomy";
+import { BEAT_GENRES, BEAT_MOODS, BEAT_SUBSTYLES, getGenreLabel, getMoodLabel } from "@/lib/beats-taxonomy";
 import { BEAT_STATUS_VALUES } from "@/lib/validations/beat";
 import { generateSlug, getNextCaseNumber } from "@/lib/slug";
 import type { AdminBeat, BeatGenre, BeatStatus } from "@/types/beat";
@@ -40,7 +40,7 @@ const DEFAULTS: FormShape = {
   coverPalette: "from-stone-700 via-stone-900 to-zinc-950",
   genre: "boombap",
   substyle: "Classic",
-  mood: "Melancholic",
+  mood: "Sad",
   description: "",
   bpm: "",
   duration: "",
@@ -147,6 +147,7 @@ export function AdminBeatCrudManager({ beats, linkedBeatIds }: { beats: AdminBea
   } = useForm<FormShape>({ defaultValues: { ...DEFAULTS, caseNumber: getNextCaseNumber(beats) } });
 
   const selectedGenre = watch("genre");
+  const selectedMood = watch("mood");
   const watchedTitle = watch("title");
   const watchedStatus = watch("status");
   const substyleOptions = BEAT_SUBSTYLES[selectedGenre] ?? BEAT_SUBSTYLES.boombap;
@@ -429,9 +430,10 @@ export function AdminBeatCrudManager({ beats, linkedBeatIds }: { beats: AdminBea
             </select>
           </label>
           <label className={label}>
-            <span>Mood</span>
+            <span>Настроение</span>
             <select {...register("mood")} className={field}>
-              {BEAT_MOODS.map((m) => <option key={m} value={m}>{m}</option>)}
+              {!BEAT_MOODS.some((m) => m === selectedMood) ? <option value={selectedMood}>{selectedMood ? `${getMoodLabel(selectedMood, "ru")} (сохранённое)` : "Не указано"}</option> : null}
+              {BEAT_MOODS.map((m) => <option key={m} value={m}>{getMoodLabel(m, "ru")}</option>)}
             </select>
           </label>
           <label className={label}>

@@ -10,18 +10,31 @@ export const BEAT_SUBSTYLES: Record<BeatGenre, string[]> = {
   another: ["Phonk", "Cloud", "Ambient", "Hybrid"],
 };
 
-export const BEAT_MOODS = [
-  "Sad",
-  "Melancholic",
-  "Nostalgic",
-  "Calm",
-  "Dreamy",
-  "Romantic",
-  "Energetic",
-  "Uplifting",
-  "Angry",
-  "Aggressive",
-] as const;
+export const BEAT_MOODS = ["Sad", "Happy", "Angry", "Subtle", "Relaxed"] as const;
+
+const MOOD_LABELS: Record<string, { ru: string; en: string }> = {
+  Sad: { ru: "Грустный", en: "Sad" },
+  Happy: { ru: "Весёлый", en: "Happy" },
+  Angry: { ru: "Злой", en: "Angry" },
+  Subtle: { ru: "Ненавязчивый", en: "Subtle" },
+  Relaxed: { ru: "Расслабленный", en: "Relaxed" },
+  // Previously saved categories retain their meaning when opened or displayed.
+  Melancholic: { ru: "Меланхоличный", en: "Melancholic" },
+  Nostalgic: { ru: "Ностальгический", en: "Nostalgic" },
+  Calm: { ru: "Спокойный", en: "Calm" },
+  Dreamy: { ru: "Мечтательный", en: "Dreamy" },
+  Romantic: { ru: "Романтичный", en: "Romantic" },
+  Energetic: { ru: "Энергичный", en: "Energetic" },
+  Uplifting: { ru: "Воодушевляющий", en: "Uplifting" },
+  Aggressive: { ru: "Агрессивный", en: "Aggressive" },
+};
+
+export function getMoodLabel(mood: string, locale: "ru" | "en") {
+  const normalize = (value: string) => value.trim().toLocaleLowerCase("ru-RU").replaceAll("ё", "е");
+  const value = normalize(mood);
+  const labels = Object.values(MOOD_LABELS).find((entry) => normalize(entry.en) === value || normalize(entry.ru) === value);
+  return labels?.[locale] ?? mood;
+}
 
 export type BeatMood = (typeof BEAT_MOODS)[number];
 

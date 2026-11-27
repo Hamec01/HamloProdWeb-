@@ -335,3 +335,13 @@ button {
     scroll-behavior: auto !important;
   }
 }
+
+/* Native select menus otherwise inherit light system surfaces with pale text. */
+[data-admin-workspace] select {
+  color-scheme: dark;
+}
+[data-admin-workspace] select option,
+[data-admin-workspace] select optgroup {
+  background-color: #161613;
+  color: #ece8de;
+}
