@@ -23,6 +23,12 @@ export async function requireOrderActor(request: Request, mutation: boolean) {
 export function orderError(error: unknown) {
   const reason = error instanceof Error ? error.message : "UNKNOWN";
   const messages: Record<string, string> = {
+    RU_PAYMENT_REPORTED: "Вы уже сообщили об оплате. Дождитесь проверки продавца; повторно платить не нужно.",
+    RU_PAYMENT_NOT_CONFIGURED: "Ссылка на оплату РФ пока не добавлена. Напишите продавцу в переписке заказа.",
+    RU_PAYMENT_NOT_READY: "Оплата по ссылке РФ доступна для неоплаченного заказа в рублях. Для обмена поинтов используйте отдельную кнопку.",
+    RU_PAYMENT_LINK_CHANGED: "Продавец изменил ссылку на оплату. Напишите ему в переписке перед оплатой.",
+    MANUAL_PAYMENT_ALREADY_OPENED: "Вы уже открывали оплату этого заказа. Данные договора зафиксированы. Вернитесь в заказ или напишите продавцу.",
+    ORDER_PRICE_CHANGED: "Цена бита изменилась. Обсудите оплату с продавцом до перевода денег.",
     BEAT_DELIVERY_MISSING: "Сначала прикрепите к биту ссылку или загрузите ZIP.",
     ORDER_NOT_FOUND: "Заявка не найдена.", BEAT_NOT_FOUND: "Бит не найден.",
     BEAT_RESERVED: "Бит уже забронирован другим покупателем.", BEAT_NOT_AVAILABLE: "Бит продан или недоступен.",

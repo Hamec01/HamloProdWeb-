@@ -40,9 +40,9 @@ export async function POST(request: NextRequest) {
   } = parsed.data;
 
   const locale = await getLocale();
-  const provider = parsed.data.payment_method ?? "contact";
+  const provider = parsed.data.payment_method === "ru_link" ? "contact" : parsed.data.payment_method ?? "contact";
   if (provider === "stripe" && !isBeatStripeReady()) return err("Оплата Stripe пока недоступна.", 503);
-  const market = getMarketContext(provider === "stripe" ? "en" : locale);
+  const market = getMarketContext(provider === "stripe" ? "en" : parsed.data.payment_method === "ru_link" ? "ru" : locale);
 
   const beat = await prisma.beat.findUnique({
     where: { id: beat_id },
@@ -100,8 +100,9 @@ export async function POST(request: NextRequest) {
         const profile = { fullName: buyer_name, stageName: buyer_stage_name || "", email: buyer_email, country: buyer_country, city: buyer_city, phone: buyer_phone };
         await tx.buyerLicenseProfile.upsert({ where: { userId: guard.context.userId }, create: { userId: guard.context.userId, ...profile }, update: profile });
       }
-      const existingDraft = await tx.order.findFirst({ where: { buyerUserId: guard.context.userId, beatId: beat_id, status: "draft" }, orderBy: { createdAt: "desc" }, select: { id: true } });
+      const existingDraft = await tx.order.findFirst({ where: { buyerUserId: guard.context.userId, beatId: beat_id, status: "draft" }, orderBy: { createdAt: "desc" }, select: { id: true, ruPaymentAttempt: { select: { orderId: true } } } });
       if (existingDraft) {
+        if (existingDraft.ruPaymentAttempt) throw Error("MANUAL_PAYMENT_ALREADY_OPENED");
         const updated = await tx.order.updateMany({ where: { id: existingDraft.id, status: "draft" }, data });
         if (!updated.count) throw new Error("ORDER_NOT_READY");
         await tx.contract.updateMany({ where: { orderId: existingDraft.id }, data: { htmlSnapshot: "<p>Contract draft placeholder.</p>", pdfKey: null } });

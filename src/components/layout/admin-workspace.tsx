@@ -1,5 +1,6 @@
 "use client";
 
+import { RfPaymentNotice } from "@/components/admin/rf-payment-notice";
 import { useRef, type ReactNode } from "react";
 
 export function AdminWorkspace({ children, navigation }: { children: ReactNode; navigation: ReactNode }) {
@@ -7,7 +8,7 @@ export function AdminWorkspace({ children, navigation }: { children: ReactNode; 
 
   return (
     <div className="min-h-screen w-full px-4 py-6 pb-32 sm:px-6 lg:px-8">
-      <div className="mb-6 flex items-center gap-4">
+      <div className="mb-6 flex flex-wrap items-center gap-4">
         <button
           type="button"
           className="border border-[var(--color-line)] px-4 py-3 text-sm hover:border-[var(--color-accent)]"
@@ -18,6 +19,7 @@ export function AdminWorkspace({ children, navigation }: { children: ReactNode; 
           ☰ Меню админки
         </button>
         <span className="text-xs uppercase tracking-widest text-[var(--color-paper-400)]">Admin</span>
+        <RfPaymentNotice />
       </div>
       <dialog
         ref={menu}

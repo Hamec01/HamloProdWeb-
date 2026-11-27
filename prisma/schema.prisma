@@ -261,6 +261,7 @@ model Beat {
   orders    Order[]
   contracts Contract[]
   delivery BeatDelivery?
+  ruPaymentLink BeatRuPaymentLink?
   purchases BeatPurchase[]
   reactions BeatReaction[]
 
@@ -462,6 +463,7 @@ model Order {
 
   contract Contract?
   adminDraft AdminContractDraft?
+  ruPaymentAttempt RuPaymentAttempt?
   receiptEmails OrderReceiptEmail[]
   messages OrderMessage[]
   heldBeats Beat[] @relation("HeldBeatOrder")
@@ -920,4 +922,25 @@ model AdminContractDraft {
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   @@index([state, updatedAt])
   @@map("admin_contract_drafts")
+}
+
+/// Per-beat payment destination. Kept separate from public catalogue DTOs.
+model BeatRuPaymentLink {
+  beatId String @id @map("beat_id") @db.Uuid
+  beat Beat @relation(fields: [beatId], references: [id], onDelete: Cascade)
+  url String
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  @@map("beat_ru_payment_links")
+}
+
+/// Records a requested external payment transition, never proof of payment.
+model RuPaymentAttempt {
+  orderId String @id @map("order_id") @db.Uuid
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  url String
+  openedAt DateTime @default(now()) @map("opened_at") @db.Timestamptz(6)
+  lastOpenedAt DateTime @default(now()) @map("last_opened_at") @db.Timestamptz(6)
+  openCount Int @default(1) @map("open_count")
+  reportedPaidAt DateTime? @map("reported_paid_at") @db.Timestamptz(6)
+  @@map("ru_payment_attempts")
 }

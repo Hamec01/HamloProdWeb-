@@ -1,4 +1,5 @@
 "use client";
+import { RuPaymentButton } from "@/components/checkout/ru-payment-button";
 
 import Link from "next/link";
 import { BeatDeliveryForm } from "@/components/admin/beat-delivery-form";
@@ -113,6 +114,9 @@ export function OrderConversation({ initial, role, locale }: { initial: Conversa
       <h1 className="text-3xl">{order.beatTitle}</h1>
       <p className="text-sm">{order.amount === 0 ? (ru ? "Бесплатно" : "Free") : new Intl.NumberFormat(ru ? "ru-RU" : "en-US", { style: "currency", currency: order.currency }).format(order.amount)} · {order.status === "paid" ? (ru ? "Покупка подтверждена" : "Purchase confirmed") : ru ? "Обсуждение покупки" : "Purchase request"}</p>
       {role === "admin" ? <p className="text-sm text-[var(--color-paper-200)]">{order.buyerName || order.buyerEmail} · {order.buyerEmail}</p> : null}
+      {order.ruPaymentReportedAt ? <p className="border border-amber-700 bg-amber-950/30 p-4 text-sm">{ru ? "Покупатель сообщил об оплате. Ожидается проверка продавцом в ЮMoney. Это ещё не подтверждённая покупка." : "Payment reported by the buyer. Awaiting the producer’s verification; the purchase is not confirmed yet."}</p> : null}
+      {order.ruPaymentOpenedAt ? <div className="space-y-2 border border-amber-700 bg-amber-950/20 p-4 text-sm"><p>{role === "admin" ? "Покупатель открыл оплату РФ" : ru ? "Вы открыли оплату РФ" : "You opened RUB payment"} · {date(order.ruPaymentOpenedAt)}</p><p>{ru ? "Открытие ссылки не подтверждает перевод денег. Продавец проверит оплату и вручную выдаст файл и PDF." : "Opening the link is not proof of payment. The producer checks the transfer and releases your files manually."}</p>{role === "admin" ? <p>Открытий: {order.ruPaymentOpenCount}. Последний переход: {date(order.ruPaymentLastOpenedAt || order.ruPaymentOpenedAt)}. Проверь сумму, покупателя и комментарий к переводу в ЮMoney.</p> : null}</div> : null}
+      {role === "buyer" && order.status === "draft" && order.provider === "contact" && order.currency === "RUB" && order.hasContract && order.ruPaymentAvailable && !order.sold ? <RuPaymentButton orderId={orderId} locale={locale} reportedAt={order.ruPaymentReportedAt} openedAt={order.ruPaymentOpenedAt} /> : null}
       {order.status === "pending_payment" && order.provider === "stripe" ? <div className="space-y-3 border border-amber-800 p-4">
         <p className="text-sm">{ru ? "Ожидаем подтверждение оплаты Stripe. После подтверждения здесь появятся PDF и ссылка на бит." : "Waiting for Stripe payment confirmation. Your PDF and beat link will appear here after payment."}</p>
         {order.paymentUrl && role === "buyer" ? <a className={buttonClass} href={order.paymentUrl}>{ru ? "Продолжить оплату Stripe" : "Continue Stripe payment"}</a> : null}
@@ -123,16 +127,17 @@ export function OrderConversation({ initial, role, locale }: { initial: Conversa
         <p>{order.reservationIsOurs ? (ru ? "Бит забронирован по вашей заявке" : "Reserved for this request") : ru ? "Бит забронирован по другой заявке" : "Reserved for another request"} {ru ? "до" : "until"} {date(order.reservationExpiresAt)} ({ru ? "Хельсинки" : "Helsinki"}).</p>
         {order.reservationIsOurs ? <button className={`${buttonClass} mt-3`} disabled={Boolean(busy)} onClick={() => void action("release")}>{ru ? "Снять бронь" : "Cancel reservation"}</button> : null}
       </div> : null}
-      {role === "buyer" && order.status === "draft" && !order.sold ? <section className="space-y-3 border border-stone-700 bg-stone-950/60 p-4">
+      {role === "buyer" && order.status === "draft" && !order.sold && !order.ruPaymentOpenedAt ? <section className="space-y-3 border border-stone-700 bg-stone-950/60 p-4">
         <h2 className="text-lg">{ru ? "Способ оплаты" : "Payment method"}</h2>
         <StripePurchaseOption href={`/checkout/${encodeURIComponent(order.beatSlug)}?payment=stripe`} priceUsd={order.stripePriceUsd} available={order.stripeAvailable} reason={order.stripeUnavailableReason} locale={locale} />
         <p className="text-xs leading-5 text-stone-300">{ru ? "Или договоритесь об оплате с продавцом в переписке ниже." : "Or arrange payment with the producer in the messages below."}</p>
       </section> : null}
       {order.status === "draft" && !order.sold ? <div className="flex flex-wrap gap-3">
         {!order.reservationExpiresAt ? <button className={buttonClass} disabled={Boolean(busy)} onClick={() => void action("reserve")}>{ru ? "Забронировать на 7 дней" : "Reserve for 7 days"}</button> : null}
-        {role === "buyer" ? <Link className={buttonClass} href={`/checkout/${encodeURIComponent(order.beatSlug)}?payment=contact`}>{ru ? "Купить бит через сайт / заполнить данные" : "License details / Use points"}</Link> : null}
+        {role === "buyer" && !order.ruPaymentOpenedAt ? <Link className={buttonClass} href={`/checkout/${encodeURIComponent(order.beatSlug)}?payment=${order.currency === "RUB" ? "ru" : "contact"}`}>{ru ? "Купить бит через сайт / заполнить данные" : "License details / Use points"}</Link> : null}
         {order.hasContract && role === "buyer" ? <Link className={buttonClass} href={`/checkout/preview/${order.id}`}>{ru ? "Просмотреть договор" : "Review agreement"}</Link> : null}
       </div> : null}
+      {role === "buyer" && order.ruPaymentOpenedAt && order.status === "draft" ? <p className="text-sm text-stone-300">{ru ? "Данные договора зафиксированы после перехода к оплате. Если нужно исправление или другой способ оплаты, напишите продавцу ниже." : "Your agreement details are fixed after opening payment. Message the producer below for corrections or another payment method."}</p> : null}
       {!order.hasContract && order.status === "draft" ? <p className="text-sm text-amber-200">{ru ? "Для выдачи лицензии покупателю нужно заполнить данные и принять условия договора." : "The buyer must complete their details and accept the agreement before a license can be issued."}</p> : null}
       {role === "buyer" && order.status === "draft" && order.hasContract && order.redeemable && !order.sold ? <button className={buttonClass} disabled={Boolean(busy) || order.points < 100} onClick={() => void action("redeem")}>{ru ? "Получить бит за 100 поинтов" : "Get beat for 100 points"}</button> : null}
       {role === "admin" && order.provider === "contact" && order.status === "draft" && !order.sold ? <div className="border-t border-[var(--color-line)] pt-4 space-y-3">

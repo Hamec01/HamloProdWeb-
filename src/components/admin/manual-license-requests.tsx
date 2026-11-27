@@ -5,7 +5,7 @@ import { BuyerCheckoutLink } from "@/components/orders/buyer-checkout-link";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
-type OrderRequest = { id: string; beatTitle: string; beatSlug: string; deliveryReady: boolean; buyerName: string; buyerEmail: string; amount: number; currency: string; hasContract: boolean; newMessage: boolean; reservationExpiresAt: string | null };
+type OrderRequest = { id: string; beatTitle: string; beatSlug: string; deliveryReady: boolean; buyerName: string; buyerEmail: string; amount: number; currency: string; hasContract: boolean; newMessage: boolean; reservationExpiresAt: string | null; ruPaymentReportedAt?: string | null; ruPaymentOpenedAt?: string | null; ruPaymentLastOpenedAt?:string | null; ruPaymentOpenCount?:number };
 
 export function ManualLicenseRequests({ orders, archived = false }: { orders: OrderRequest[]; archived?: boolean }) {
   const router = useRouter();
@@ -40,6 +40,7 @@ export function ManualLicenseRequests({ orders, archived = false }: { orders: Or
     <p className="mt-3 text-sm text-[var(--color-paper-200)]">{archived ? "Убранные заявки. История переписки сохраняется, новое сообщение покупателя вернёт заявку в активные." : "Новые заявки и сообщения от покупателей. Откройте переписку, согласуйте оплату и подтвердите покупку после получения денег. Ненужную заявку можно убрать в архив."}</p>
     {message ? <p className="mt-4 text-sm" role="status">{message}</p> : null}
     <div className="mt-5 space-y-4">{orders.map((order) => <form key={order.id} onSubmit={(event) => void confirm(event, order.id)} className="border border-[var(--color-line)] p-4 space-y-3">
+      {order.ruPaymentOpenedAt ? <div className="space-y-2 border border-amber-700 bg-amber-950/30 p-3 text-sm text-amber-100"><strong>{order.ruPaymentReportedAt ? "Покупатель сообщил: «Я оплатил» — проверь перевод в ЮMoney" : "Покупатель нажал «Открыть оплату РФ» — ожидает твоей проверки"}</strong><p>Первый переход: {new Intl.DateTimeFormat("ru-RU",{dateStyle:"medium",timeStyle:"short",timeZone:"Europe/Berlin"}).format(new Date(order.ruPaymentOpenedAt))}. Открытий: {order.ruPaymentOpenCount || 1}.</p><p>Это ещё не подтверждение оплаты. Проверь сумму и покупателя в ЮMoney, затем отметь получение денег ниже.</p></div> : null}
       {order.newMessage ? <p className="text-sm font-semibold text-amber-200">Новое сообщение</p> : null}
       <p className="text-sm">{order.beatTitle} — {new Intl.NumberFormat("ru-RU", { style: "currency", currency: order.currency }).format(order.amount)}</p>
       <p className="text-sm text-[var(--color-paper-300)]">{order.buyerName} · {order.buyerEmail}</p>

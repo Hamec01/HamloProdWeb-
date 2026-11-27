@@ -118,9 +118,13 @@ export async function renderContractHtml(order: OrderRow, beat: { title: string;
 export async function saveContractSnapshot(contractId: string, html: string): Promise<ContractRow> {
   const userId = await requireBuyerUserId();
   try {
-    const saved = await prisma.contract.update({
-      where: { id: contractId, order: { buyerUserId: userId, status: "draft" } },
-      data: { htmlSnapshot: html, issuedAt: new Date() },
+    const saved = await prisma.$transaction(async (tx) => {
+      const owned=await tx.order.findFirst({where:{id:(await tx.contract.findUniqueOrThrow({where:{id:contractId},select:{orderId:true}})).orderId,buyerUserId:userId},select:{id:true}});
+      if(!owned)throw Error("ORDER_NOT_FOUND");
+      await tx.$queryRaw`SELECT id FROM orders WHERE id=${owned.id}::uuid FOR UPDATE`;
+      const frozen=await tx.ruPaymentAttempt.findUnique({where:{orderId:owned.id}});
+      if(frozen)return tx.contract.findUniqueOrThrow({where:{id:contractId}});
+      return tx.contract.update({where:{id:contractId,order:{buyerUserId:userId,status:"draft"}},data:{htmlSnapshot:html,issuedAt:new Date()}});
     });
     return toContractRow(saved);
   } catch {
@@ -131,7 +135,7 @@ export async function saveContractSnapshot(contractId: string, html: string): Pr
 export async function generateAndSaveContractSnapshot(orderId: string) {
   const [{ order, beat }, contract] = await Promise.all([getOrderForPreview(orderId), getOrCreateContractDraft(orderId)]);
 
-  if (order.status !== "draft") {
+  if (order.status !== "draft" || await prisma.ruPaymentAttempt.findUnique({where:{orderId}})) {
     if (contract.html_snapshot === CONTRACT_DRAFT_PLACEHOLDER) throw new Error("CONTRACT_SNAPSHOT_MISSING");
     return { order, beat, contract, html: contract.html_snapshot, previewUrl: `/checkout/preview/${order.id}` };
   }

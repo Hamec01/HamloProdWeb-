@@ -36,6 +36,6 @@ export default async function CheckoutPaymentPage({ params }: { params: Promise<
       <p className="break-all text-sm leading-6 text-stone-300">{ru ? "PDF и ссылка на бит придут на" : "Your PDF and beat link will be emailed to"} {order.buyer_email}</p>
       <Link href={`/checkout/preview/${order.id}`} className={checkoutSecondaryClass}>{ru ? "Ещё раз посмотреть договор" : "Review agreement again"}</Link>
     </article>
-    {manual ? <ManualPaymentPanel orderId={orderId} locale={locale} reservationExpiresAt={beat.reservationExpiresAt} reservationIsOurs={beat.reservationIsOurs} /> : <>{order.status === "draft" && !free ? <BeatReservation orderId={orderId} locale={locale} reservationExpiresAt={beat.reservationExpiresAt} reservationIsOurs={beat.reservationIsOurs} /> : null}<PaymentCreatePanel orderId={orderId} locale={locale} amountLabel={total} free={free} /></>}
+    {manual ? <ManualPaymentPanel orderId={orderId} locale={locale} reservationExpiresAt={beat.reservationExpiresAt} reservationIsOurs={beat.reservationIsOurs} ruPaymentAvailable={beat.ruPaymentAvailable} reportedAt={beat.ruPaymentReportedAt} openedAt={beat.ruPaymentOpenedAt} /> : <>{order.status === "draft" && !free ? <BeatReservation orderId={orderId} locale={locale} reservationExpiresAt={beat.reservationExpiresAt} reservationIsOurs={beat.reservationIsOurs} /> : null}<PaymentCreatePanel orderId={orderId} locale={locale} amountLabel={total} free={free} /></>}
   </section>;
 }

@@ -30,7 +30,7 @@ export default async function CheckoutPage({
   });
 
   if (!session.isAuthenticated || !session.userId) {
-    redirect(`/auth?next=${encodeURIComponent(`/checkout/${slug}${payment === "stripe" || payment === "contact" ? `?payment=${payment}` : ""}`)}`);
+    redirect(`/auth?next=${encodeURIComponent(`/checkout/${slug}${payment === "stripe" || payment === "contact" || payment === "ru" ? `?payment=${payment}` : ""}`)}`);
   }
 
   const beat = await getBeatBySlug(slug);
@@ -49,14 +49,15 @@ export default async function CheckoutPage({
     if (payment === "stripe") redirect(`/beats/${slug}`);
     provider = "contact";
   }
-  const market = getMarketContext(provider === "stripe" ? "en" : locale);
+  const market = getMarketContext(provider === "stripe" ? "en" : payment === "ru" ? "ru" : locale);
   const basePrice = market.currency === "RUB" ? beat.priceRub ?? 2500 : beat.priceUsd;
 
   const [licenseProfile, loyalty, draft] = await Promise.all([prisma.buyerLicenseProfile.findUnique({ where: { userId: session.userId } }), prisma.loyaltyPoint.findUnique({
     where: { userId: session.userId },
     select: { points: true },
-  }), prisma.order.findFirst({ where: { beatId: beat.id, buyerUserId: session.userId, status: "draft" }, orderBy: { createdAt: "desc" }, select: { buyerName: true, buyerFullName: true, buyerStageName: true, buyerEmail: true, buyerCountry: true, buyerCity: true, buyerPhone: true } })
+  }), prisma.order.findFirst({ where: { beatId: beat.id, buyerUserId: session.userId, status: "draft" }, orderBy: { createdAt: "desc" }, select: { buyerName: true, buyerFullName: true, buyerStageName: true, buyerEmail: true, buyerCountry: true, buyerCity: true, buyerPhone: true, id: true, ruPaymentAttempt: { select: { orderId: true } } } })
   ]);
+  if (draft?.ruPaymentAttempt) redirect(`/orders/${draft.id}`);
   const points = loyalty?.points ?? 0;
   const discountPercent = getDiscountPercent(points);
   const finalPriceUsd = Math.max(0, Math.round((basePrice * (100 - discountPercent)) / 100));
@@ -78,7 +79,7 @@ export default async function CheckoutPage({
 
       <div className="mx-auto w-full min-w-0 max-w-2xl">
         <CheckoutForm
-          paymentMethod={provider}
+          paymentMethod={provider === "contact" && payment === "ru" ? "ru_link" : provider}
           beatId={beat.id}
           beatTitle={beat.title}
           beatCaseNumber={beat.caseNumber}

@@ -1,4 +1,5 @@
 "use client";
+import { BeatRuPaymentForm } from "@/components/admin/beat-ru-payment-form";
 import { BeatDeliveryForm } from "@/components/admin/beat-delivery-form";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -464,7 +465,7 @@ export function AdminBeatCrudManager({ beats, linkedBeatIds }: { beats: AdminBea
             <input type="checkbox" {...register("featured")} className="h-4 w-4" />
             <span>Featured</span>
           </label>
-          {editingId ? <div className="md:col-span-2"><BeatDeliveryForm key={editingId} beatId={editingId} onArchiveAttached={setAssetBeat} /></div> : null}
+          {editingId ? <div className="md:col-span-2 space-y-5"><BeatDeliveryForm key={editingId} beatId={editingId} onArchiveAttached={setAssetBeat} /><BeatRuPaymentForm key={`ru-${editingId}`} beatId={editingId} /></div> : null}
           <label className="flex items-center gap-3 pt-9 text-sm uppercase tracking-[0.16em] text-[var(--color-paper-200)]">
             <input type="checkbox" {...register("availableForDownload")} className="h-4 w-4" />
             <span>Allow MP3 download</span>
