@@ -80,3 +80,36 @@ it is recorded for the producer's review without taking that buyer's reservation
 the reporting buyer is told that the hold could not be extended. The producer
 must check the transfer and availability before confirming. Apply migration
 `20261127011000_rf_payment_reports` together with the base RF-link migration.
+
+## Publication — 27 November 2026
+
+Application commits `724c279` and `deddf30` were published as deployment
+`dpl_SiemQz5SGa9vZf9SKREDG8otHRtt` and promoted to `hamloprod.org` and the
+project's production alias. Both additive RF migrations applied successfully;
+runtime DML privileges were verified, and existing user/order/purchase counts
+remained unchanged. No production payment links or test orders were inserted.
+
+The production build and changed-file ESLint passed. The library run reported
+283 passed, 11 opt-in integrations skipped, zero failures; the RF service test
+was enabled in that run. The extended RF service integration additionally
+verified 24-hour reports, duplicate-report idempotence, weekly-hold preservation
+and late reports that do not take another buyer's hold. The explicitly enabled
+existing Stripe integration passed as well.
+
+Browser QA passed the complete fixture workflow, including admin URL saving,
+profile prefill, agreement preview, tracked payment-page navigation, browser
+Back, 30-minute holds, buyer reports/24-hour holds, global admin notice,
+immutable agreements, roles/ownership/CSRF, manual confirmation, actual private
+PDF download, file delivery and 25 points once. Gateway navigation was locally
+intercepted and email disabled. Fixture PDFs and database records were removed;
+the isolated database, QA role and temporary credential were then deleted.
+
+Authenticated staged probes returned 200 for the beat, sales and contract admin
+pages and the private RF configuration/counter. Anonymous access to settings,
+counter, payment opening and reports was denied. A browser on the promoted
+custom domain verified the new per-beat field separately from file delivery
+and read the private review counter. Subsequent repeated automation on the
+custom domain hit Vercel Security Checkpoint, including some CLI requests; those
+attempts are not counted as successful public-browser verification. Protection
+settings were not weakened. Runtime error/fatal log groups were empty during
+verification. All temporary production verification sessions were deleted.
