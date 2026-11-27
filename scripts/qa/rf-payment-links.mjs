@@ -253,6 +253,8 @@ try {
   assert.equal(held.status, "reserved");
   assert.ok(held.reservationExpiresAt.getTime() >= start + 30 * 60000);
   assert.equal(await db.beatPurchase.count({ where: { orderId } }), 0);
+  await page.goBack({waitUntil:"domcontentloaded"});
+  await page.waitForSelector("[data-ru-payment-report]:not(:disabled)");
   await page.goto(`${base}/orders/${orderId}`, {
     waitUntil: "domcontentloaded",
   });

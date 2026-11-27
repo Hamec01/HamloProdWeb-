@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 export function RuPaymentButton({
@@ -14,12 +14,23 @@ export function RuPaymentButton({
   openedAt?: string | null;
 }) {
   const router = useRouter();
+  const [opened, setOpened] = useState(false);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [reported, setReported] = useState(false),
     [holdWarning, setHoldWarning] = useState(false);
   const ru = locale === "ru",
     hasReport = Boolean(reportedAt || reported);
+  useEffect(() => {
+    const restored = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        setBusy(false);
+        router.refresh();
+      }
+    };
+    window.addEventListener("pageshow", restored);
+    return () => window.removeEventListener("pageshow", restored);
+  }, [router]);
   async function open() {
     if (busy) return;
     setBusy(true);
@@ -30,6 +41,8 @@ export function RuPaymentButton({
       });
       const d = await r.json();
       if (!r.ok || !d.url) throw Error(d.error || "Не удалось открыть оплату");
+      setOpened(true);
+      setBusy(false);
       window.location.assign(d.url);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Не удалось открыть оплату");
@@ -102,7 +115,7 @@ export function RuPaymentButton({
               : "Order reference for your payment comment:"}{" "}
             {orderId}
           </p>
-          {openedAt ? (
+          {openedAt || opened ? (
             <button
               data-ru-payment-report
               type="button"
