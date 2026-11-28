@@ -16,7 +16,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ ord
   if (order.provider === "paypal") {
     const payment = await prisma.payPalPayment.findUnique({ where: { orderId }, select: { id: true } });
     if (!payment) return NextResponse.json({ status: order.status });
-    try { const result = await processPayPalPayment(payment.id); return NextResponse.json({ status: result.status === "completed" ? "paid" : result.status }, { headers: { "Cache-Control": "no-store" } }); }
+    try { const result = await processPayPalPayment(payment.id); return NextResponse.json({ status: result.status === "completed" ? (result.mode === "sandbox" ? "test_completed" : "paid") : result.status }, { headers: { "Cache-Control": "no-store" } }); }
     catch { return NextResponse.json({ error: "Не удалось проверить платёж PayPal. Повторите позже / Could not check PayPal payment. Please retry." }, { status: 503 }); }
   }
   if (order.provider !== "stripe" || order.status === "paid") return NextResponse.json({ status: order.status }, { headers: { "Cache-Control": "no-store" } });

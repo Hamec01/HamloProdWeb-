@@ -1,5 +1,5 @@
 import { PayPalProductButton } from "@/components/paypal/paypal-product-button";
-import { isPayPalReady } from "@/lib/payments/paypal/config";
+import { canUsePayPal } from "@/lib/payments/paypal/availability";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Image from "next/image";
@@ -713,7 +713,7 @@ export default async function SectorVstPage({ params }: { params: Promise<{ loca
               <a className={styles.tierButton} href={buyHref} target="_blank" rel="noreferrer">
                 {t.tierButton}<span aria-hidden="true">↗</span>
               </a>
-              {isPayPalReady() ? <PayPalProductButton product="hpdg" locale={locale} className={styles.tierButton} /> : null}
+              {(await canUsePayPal()) ? <PayPalProductButton sandbox={process.env.PAYPAL_MODE?.trim() === "sandbox"} product="hpdg" locale={locale} className={styles.tierButton} /> : null}
             </div>
           </article>
         </div>

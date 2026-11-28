@@ -1,4 +1,4 @@
-import { isPayPalReady } from "@/lib/payments/paypal/config";
+import { canUsePayPal } from "@/lib/payments/paypal/availability";
 import { getBeatCheckoutProvider, isBeatStripeReady } from "@/lib/checkout/config";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
@@ -45,7 +45,7 @@ export default async function CheckoutPage({
   }
 
   let provider: "paypal" | "stripe" | "contact" = payment === "paypal" ? "paypal" : payment === "stripe" ? "stripe" : payment === "contact" ? "contact" : getBeatCheckoutProvider(locale);
-  if (provider === "paypal" && !isPayPalReady()) redirect(`/beats/${slug}`);
+  if (provider === "paypal" && !(await canUsePayPal())) redirect(`/beats/${slug}`);
   if (provider === "stripe" && !isBeatStripeReady()) redirect(`/beats/${slug}`);
   if (["stripe", "paypal"].includes(provider) && !await prisma.beat.findFirst({ where: { id: beat.id, OR: [{ archiveKey: { not: null } }, { delivery: { isNot: null } }] }, select: { id: true } })) {
     if (payment === "stripe" || payment === "paypal") redirect(`/beats/${slug}`);
@@ -66,6 +66,7 @@ export default async function CheckoutPage({
 
   return (
     <section className="mx-auto w-full max-w-2xl space-y-6">
+      {provider === "paypal" && process.env.PAYPAL_MODE?.trim() === "sandbox" ? <p className="border border-amber-600 p-4 text-sm">{locale === "ru" ? "Тест PayPal Sandbox для администратора. Настоящая продажа, PDF и поинты не оформляются." : "Administrator PayPal Sandbox test. No real sale, PDF or points are issued."}</p> : null}
       <CheckoutSteps current={1} locale={locale} />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <Link

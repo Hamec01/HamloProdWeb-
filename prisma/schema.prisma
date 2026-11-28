@@ -950,6 +950,7 @@ model RuPaymentAttempt {
 /// Direct PayPal Orders v2 checkout. Access is an HttpOnly capability cookie for
 /// guest HPDG/tip purchases; beat purchases also require their buyer account.
 model PayPalPayment {
+  mode String @default("live")
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   product String
   orderId String? @unique @map("order_id") @db.Uuid

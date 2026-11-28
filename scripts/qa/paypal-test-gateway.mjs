@@ -1,10 +1,11 @@
 if (
   process.env.PAYPAL_BROWSER_QA !== "1" ||
   new URL(process.env.DATABASE_URL).pathname !== "/hamloprod_rf_payment_test" ||
-  process.env.PAYPAL_MODE !== "sandbox"
+  !["sandbox", "live"].includes(process.env.PAYPAL_MODE) ||
+  process.env.PAYPAL_CLIENT_ID !== "qa-client"
 )
   throw Error(
-    "PayPal QA gateway requires the isolated test database and sandbox mode",
+    "PayPal QA gateway requires the isolated database, fixture client and explicit mode",
   );
 // Isolated QA only. Never included in a deployment. All PayPal/mail calls are intercepted.
 import { createHash } from "node:crypto";
@@ -23,9 +24,7 @@ globalThis.fetch = async function (input, init = {}) {
           .digest("hex")
           .slice(0, 10),
     });
-  if (url.hostname === "api-m.paypal.com")
-    throw Error("QA refuses live PayPal");
-  if (url.hostname === "api-m.sandbox.paypal.com") {
+  if (["api-m.paypal.com", "api-m.sandbox.paypal.com"].includes(url.hostname)) {
     if (url.pathname === "/v1/oauth2/token")
       return Response.json({ access_token: "qa-token", expires_in: 3600 });
     if (url.pathname === "/v1/notifications/verify-webhook-signature")
@@ -54,7 +53,7 @@ globalThis.fetch = async function (input, init = {}) {
         links: [
           {
             rel: "payer-action",
-            href: `https://www.sandbox.paypal.com/checkoutnow?token=${id}`,
+            href: `https://${process.env.PAYPAL_MODE === "live" ? "www.paypal.com" : "www.sandbox.paypal.com"}/checkoutnow?token=${id}`,
           },
         ],
       });

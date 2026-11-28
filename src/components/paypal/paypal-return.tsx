@@ -12,6 +12,7 @@ export function PayPalReturn({
 }) {
   const ru = locale === "ru";
   const [result, setResult] = useState<{
+    sandbox?: boolean;
     status: string;
     product?: string;
     orderId?: string | null;
@@ -48,45 +49,54 @@ export function PayPalReturn({
     return () => controller.abort();
   }, [check, cancelled]);
   const paid = result.status === "completed";
+  const sandbox = result.sandbox === true;
   return (
     <div className="space-y-5">
       <h1 className="text-3xl">
-        {paid
+        {paid && sandbox
           ? ru
-            ? "Оплата подтверждена"
-            : "Payment confirmed"
-          : cancelled
+            ? "Тест PayPal успешен"
+            : "PayPal test successful"
+          : paid
             ? ru
-              ? "Вы вернулись из PayPal"
-              : "You returned from PayPal"
-            : ru
-              ? "Проверка оплаты PayPal"
-              : "Checking PayPal payment"}
+              ? "Оплата подтверждена"
+              : "Payment confirmed"
+            : cancelled
+              ? ru
+                ? "Вы вернулись из PayPal"
+                : "You returned from PayPal"
+              : ru
+                ? "Проверка оплаты PayPal"
+                : "Checking PayPal payment"}
       </h1>
       <p role="status" className="text-base leading-7 text-stone-200">
-        {paid
-          ? result.product === "beat"
-            ? ru
-              ? "Бит куплен. Файл, PDF лицензии и поинты доступны в вашем кабинете."
-              : "Your beat file, PDF license and points are available in your account."
-            : result.product === "hpdg"
+        {paid && sandbox
+          ? ru
+            ? "Тестовая оплата Sandbox подтверждена. Настоящие деньги не списаны. Продажа бита, PDF, ключи и поинты не выдавались."
+            : "Sandbox test payment confirmed. No real money was charged. No beat sale, PDF, license key or points were issued."
+          : paid
+            ? result.product === "beat"
               ? ru
-                ? "Ключ HPDG отправлен на email, указанный перед оплатой. В кабинете с тем же подтверждённым email также доступно скачивание."
-                : "Your HPDG key has been sent to the email entered before payment. Downloads are also available in the account with that verified email."
-              : ru
-                ? "Спасибо за поддержку!"
-                : "Thank you for your support!"
-          : result.status === "expired"
-            ? ru
-              ? "Время оплаты истекло. Начните оформление заново; автоматическая выдача не выполнена."
-              : "Checkout expired. Please start again; nothing has been delivered."
-            : result.status === "conflict"
+                ? "Бит куплен. Файл, PDF лицензии и поинты доступны в вашем кабинете."
+                : "Your beat file, PDF license and points are available in your account."
+              : result.product === "hpdg"
+                ? ru
+                  ? "Ключ HPDG отправлен на email, указанный перед оплатой. В кабинете с тем же подтверждённым email также доступно скачивание."
+                  : "Your HPDG key has been sent to the email entered before payment. Downloads are also available in the account with that verified email."
+                : ru
+                  ? "Спасибо за поддержку!"
+                  : "Thank you for your support!"
+            : result.status === "expired"
               ? ru
-                ? "Платёж требует проверки продавцом. Напишите нам по заказу."
-                : "Your payment needs the producer’s review. Please message us about your order."
-              : ru
-                ? "Файлы выдаются после подтверждения оплаты PayPal. Если проверка ещё идёт, нажмите «Проверить снова»."
-                : "Files are released after PayPal confirms payment. If confirmation is pending, choose Check again."}
+                ? "Время оплаты истекло. Начните оформление заново; автоматическая выдача не выполнена."
+                : "Checkout expired. Please start again; nothing has been delivered."
+              : result.status === "conflict"
+                ? ru
+                  ? "Платёж требует проверки продавцом. Напишите нам по заказу."
+                  : "Your payment needs the producer’s review. Please message us about your order."
+                : ru
+                  ? "Файлы выдаются после подтверждения оплаты PayPal. Если проверка ещё идёт, нажмите «Проверить снова»."
+                  : "Files are released after PayPal confirms payment. If confirmation is pending, choose Check again."}
       </p>
       {error ? (
         <p role="alert" className="text-red-200">

@@ -5,7 +5,7 @@ import { isSameOriginRequest } from "@/lib/auth/origin";
 import { clientIp } from "@/lib/auth/request";
 import { getSessionSecret } from "@/lib/auth/config";
 import { prisma } from "@/lib/db/client";
-import { isPayPalReady } from "@/lib/payments/paypal/config";
+import { canUsePayPal } from "@/lib/payments/paypal/availability";
 import { createGuestPayPalCheckout } from "@/lib/payments/paypal/service";
 import {
   paypalAccessToken,
@@ -25,7 +25,7 @@ const schema = z.discriminatedUnion("product", [
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request))
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  if (!isPayPalReady())
+  if (!(await canUsePayPal()))
     return NextResponse.json(
       { error: "PayPal пока недоступен / PayPal is not available yet." },
       { status: 503 },

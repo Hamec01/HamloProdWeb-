@@ -4,10 +4,12 @@ export function PayPalProductButton({
   product,
   locale,
   className,
+  sandbox = false,
 }: {
   product: "hpdg" | "tip";
   locale: "ru" | "en";
   className?: string;
+  sandbox?: boolean;
 }) {
   const ru = locale === "ru",
     dialog = useRef<HTMLDialogElement>(null),
@@ -62,13 +64,17 @@ export function PayPalProductButton({
           dialog.current?.showModal();
         }}
       >
-        {product === "hpdg"
+        {sandbox
           ? ru
-            ? "Купить через PayPal — 9,99 €"
-            : "Buy with PayPal — €9.99"
-          : ru
-            ? "На чай через PayPal"
-            : "Tip with PayPal"}
+            ? "PayPal · Sandbox (тест)"
+            : "PayPal · Sandbox (test)"
+          : product === "hpdg"
+            ? ru
+              ? "Купить через PayPal — 9,99 €"
+              : "Buy with PayPal — €9.99"
+            : ru
+              ? "На чай через PayPal"
+              : "Tip with PayPal"}
       </button>
       <dialog
         ref={dialog}
@@ -96,6 +102,13 @@ export function PayPalProductButton({
             ×
           </button>
         </div>
+        {sandbox ? (
+          <p className="mt-4 border border-amber-600 p-3 text-sm">
+            {ru
+              ? "Тест PayPal Sandbox: деньги, покупка и выдача файлов не настоящие."
+              : "PayPal Sandbox test: no real charge or product delivery."}
+          </p>
+        ) : null}
         <form onSubmit={(e) => void pay(e)} className="mt-5 space-y-4">
           <label htmlFor={field} className="block space-y-2">
             <span>
@@ -134,13 +147,17 @@ export function PayPalProductButton({
             )}
           </label>
           <p className="text-sm leading-6 text-stone-300">
-            {product === "hpdg"
+            {sandbox
               ? ru
-                ? "После подтверждения оплаты ключ придёт на этот email. Для доступа в кабинете используйте такой же email."
-                : "After payment confirmation your key is sent to this email. Use the same email for your account."
-              : ru
-                ? "Чаевые добровольные и не влияют на бесплатное скачивание HPDG 808."
-                : "Tips are optional and do not affect free HPDG 808 downloads."}
+                ? "После тестовой оплаты появится подтверждение Sandbox. Ключи и файлы не выдаются."
+                : "The test ends with a Sandbox confirmation. No keys or files are issued."
+              : product === "hpdg"
+                ? ru
+                  ? "После подтверждения оплаты ключ придёт на этот email. Для доступа в кабинете используйте такой же email."
+                  : "After payment confirmation your key is sent to this email. Use the same email for your account."
+                : ru
+                  ? "Чаевые добровольные и не влияют на бесплатное скачивание HPDG 808."
+                  : "Tips are optional and do not affect free HPDG 808 downloads."}
           </p>
           {error ? (
             <p role="alert" className="text-sm text-red-200">

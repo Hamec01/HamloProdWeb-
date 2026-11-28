@@ -403,6 +403,84 @@ test(
       "failed",
     );
 
+    const previousMode = process.env.PAYPAL_MODE;
+    process.env.PAYPAL_MODE = "sandbox";
+    try {
+      const sandboxOrder = await makeOrder();
+      const sandbox = await startPayPalBeatCheckout(
+        sandboxOrder.id,
+        a.id,
+        prisma,
+        api,
+      );
+      const sandboxPayment = await prisma.payPalPayment.findUniqueOrThrow({
+        where: { id: sandbox.paymentId },
+      });
+      assert.equal(sandboxPayment.mode, "sandbox");
+      const pointsBefore = (
+        await prisma.loyaltyPoint.findUniqueOrThrow({ where: { userId: a.id } })
+      ).points;
+      remotes.get(sandboxPayment.paypalOrderId!)!.status = "APPROVED";
+      const licenseCalls = licenses;
+      assert.equal(
+        (await processPayPalPayment(sandboxPayment.id, prisma, api, effects))
+          .status,
+        "completed",
+      );
+      assert.equal(
+        (
+          await prisma.order.findUniqueOrThrow({
+            where: { id: sandboxOrder.id },
+          })
+        ).status,
+        "failed",
+      );
+      assert.equal(
+        (
+          await prisma.beat.findUniqueOrThrow({
+            where: { id: sandboxOrder.beatId },
+          })
+        ).status,
+        "available",
+      );
+      assert.equal(
+        (
+          await prisma.loyaltyPoint.findUniqueOrThrow({
+            where: { userId: a.id },
+          })
+        ).points,
+        pointsBefore,
+      );
+      assert.equal(licenses, licenseCalls);
+      const hpTest = await createGuestPayPalCheckout(
+        { product: "hpdg", email: b.email },
+        prisma,
+        api,
+      );
+      payments.push(hpTest.paymentId);
+      const hpTestPayment = await prisma.payPalPayment.findUniqueOrThrow({
+        where: { id: hpTest.paymentId },
+      });
+      remotes.get(hpTestPayment.paypalOrderId!)!.status = "APPROVED";
+      const emailCount = emails;
+      assert.equal(
+        (await processPayPalPayment(hpTestPayment.id, prisma, api, effects))
+          .licenseKeyId,
+        null,
+      );
+      assert.equal(emails, emailCount);
+      process.env.PAYPAL_MODE = "live";
+      await processPayPalPayment(hpTestPayment.id, prisma, api, effects);
+      assert.equal(
+        emails,
+        emailCount,
+        "switching to Live cannot fulfill old Sandbox payments",
+      );
+    } finally {
+      if (previousMode === undefined) delete process.env.PAYPAL_MODE;
+      else process.env.PAYPAL_MODE = previousMode;
+    }
+
     const hp = await createGuestPayPalCheckout(
       { product: "hpdg", email: b.email, amountMinor: 1 },
       prisma,

@@ -7,7 +7,7 @@ import { getPublicSessionState } from "@/lib/auth/public-session";
 import { resolveOrderBasePrice, resolveOrderCurrency, resolveOrderFinalPrice } from "@/lib/orders/pricing";
 import { createLavaInvoice } from "@/lib/payments/lava";
 import { startPayPalBeatCheckout } from "@/lib/payments/paypal/service";
-import { isPayPalReady } from "@/lib/payments/paypal/config";
+import { canUsePayPal } from "@/lib/payments/paypal/availability";
 import { startStripeCheckout } from "@/lib/payments/stripe-checkout";
 import { isBeatStripeReady } from "@/lib/checkout/config";
 import { toOrderRow, type OrderRow } from "@/lib/orders/order-row";
@@ -111,7 +111,7 @@ export async function preparePaymentCreation(orderId: string): Promise<PaymentPr
   }
 
   if (order.provider === "paypal" && resolveOrderFinalPrice(order) > 0) {
-    if (!isPayPalReady()) throw Error("PAYPAL_NOT_CONFIGURED");
+    if (!(await canUsePayPal())) throw Error("PAYPAL_NOT_CONFIGURED");
     return startPayPalBeatCheckout(order.id, await requireBuyerUserId());
   }
   if (order.provider === "stripe" && resolveOrderFinalPrice(order) > 0) {

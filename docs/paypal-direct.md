@@ -77,7 +77,7 @@ with in-memory fixtures; no real PayPal calls are needed for these tests.
 Browser QA: `scripts/qa/paypal-direct.mjs` against a built server on port 3495.
 Server-only preload `scripts/qa/paypal-test-gateway.mjs` refuses any non-QA DB/mode
 and intercepts all PayPal and Resend calls. Use fixture PayPal credentials,
-`PAYPAL_BROWSER_QA=1`, `PAYPAL_MODE=sandbox`, both checkout flags true and a
+`PAYPAL_BROWSER_QA=1`, `PAYPAL_MODE=live`, both checkout flags true and a
 fixture mail key for the server; the browser runner requires its mail key blank.
 Use a dedicated DML-only QA role and `AUTH_EXTRA_ORIGINS=http://localhost:3495`.
 An actual private PDF is generated and deleted using an explicit ten-second
@@ -88,3 +88,18 @@ The additive migration `20261128010000_paypal_direct` must precede this release.
 Without PayPal configuration the provider stays unavailable; Stripe/RF sales do
 not depend on PayPal credentials. Apply matching credentials and verify a genuine
 Sandbox purchase before considering the merchant connection proven end to end.
+
+## Sandbox isolation on the published site
+
+Sandbox checkout is available only to an authenticated administrator. It tests
+PayPal connectivity and ends with an explicit test-success screen. No real beat
+is marked SOLD, no PDF or HPDG key is issued and no points are awarded. Each
+payment persists its `mode`, so switching the site to Live cannot fulfill an old
+Sandbox payment. The existing real sale flow is tested separately using injected
+gateway fixtures and an isolated database.
+
+Migration `20261128020000_paypal_sandbox_isolation` adds the persisted environment.
+For the full browser sale fixture, use `PAYPAL_MODE=live` with the QA-only client
+ID `qa-client` and the preload: both PayPal API hosts are intercepted. The
+Sandbox-only browser fixture uses `PAYPAL_MODE=sandbox` and verifies admin access
+and absence of entitlements. No real API credentials are used by either fixture.

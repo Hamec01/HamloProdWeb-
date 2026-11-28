@@ -10,7 +10,7 @@ import { getPublicSessionState } from "@/lib/auth/public-session";
 import { dictionary } from "@/lib/i18n";
 import { BeatInquiryActions } from "@/components/beats/beat-inquiry-actions";
 import { beatStripeAvailability } from "@/lib/checkout/stripe-availability";
-import { isPayPalReady } from "@/lib/payments/paypal/config";
+import { canUsePayPal } from "@/lib/payments/paypal/availability";
 import { isBeatStripeReady } from "@/lib/checkout/config";
 import { prisma } from "@/lib/db/client";
 import { getLocale } from "@/lib/i18n-server";
@@ -81,7 +81,7 @@ export default async function BeatCasePage({ params }: { params: Promise<{ slug:
   const beatPrice = getBeatPriceForLocale(beat, locale);
   const priceLabel = formatMarketMoney(beatPrice, market.currency, locale);
   const stripeConfigured = isBeatStripeReady();
-  const paypalConfigured = isPayPalReady();
+  const paypalConfigured = (await canUsePayPal());
   const hasDelivery = (stripeConfigured || paypalConfigured) && Boolean(await prisma.beat.findFirst({ where: { id: beat.id, OR: [{ archiveKey: { not: null } }, { delivery: { isNot: null } }] }, select: { id: true } }));
   const paypal = beatStripeAvailability(paypalConfigured, beat.priceUsd, hasDelivery);
   const stripe = beatStripeAvailability(stripeConfigured, beat.priceUsd, hasDelivery);

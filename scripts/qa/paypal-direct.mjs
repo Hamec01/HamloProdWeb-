@@ -59,7 +59,7 @@ async function pageFor(user) {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.setRequestInterception(true);
   page.on("request", (request) => {
-    if (request.url().startsWith("https://www.sandbox.paypal.com/"))
+    if (/^https:\/\/www(?:\.sandbox)?\.paypal\.com\//.test(request.url()))
       void request.respond({
         status: 200,
         contentType: "text/html",
@@ -104,9 +104,7 @@ try {
     guest.waitForNavigation({ waitUntil: "domcontentloaded" }),
     clickText(guest, "Перейти в PayPal", "dialog[open] button"),
   ]);
-  assert.ok(
-    guest.url().startsWith("https://www.sandbox.paypal.com/checkoutnow"),
-  );
+  assert.ok(guest.url().startsWith("https://www.paypal.com/checkoutnow"));
   let hp = await db.payPalPayment.findFirstOrThrow({
     where: { email, product: "hpdg" },
   });

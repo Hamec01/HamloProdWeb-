@@ -151,6 +151,8 @@ export async function startPayPalBeatCheckout(
       data: {
         id,
         product: "beat",
+        mode:
+          process.env.PAYPAL_MODE?.trim() === "sandbox" ? "sandbox" : "live",
         orderId,
         email: order.buyerEmail,
         amountMinor: order.finalPrice * 100,
@@ -199,6 +201,7 @@ export async function createGuestPayPalCheckout(
     data: {
       id,
       product: input.product,
+      mode: process.env.PAYPAL_MODE?.trim() === "sandbox" ? "sandbox" : "live",
       email: input.email?.trim().toLowerCase() || null,
       amountMinor: amount!,
       currency: "EUR",
@@ -219,7 +222,12 @@ async function deliver(
   db: PrismaClient,
   effects: typeof paypalEffects,
 ) {
-  if (payment.status !== "completed" || payment.refundedAt) return;
+  if (
+    payment.status !== "completed" ||
+    payment.refundedAt ||
+    payment.mode === "sandbox"
+  )
+    return;
   if (payment.product === "beat" && payment.orderId) {
     await effects.issueLicense(payment.orderId);
     await effects.receipt(payment.orderId);
@@ -266,6 +274,9 @@ export async function processPayPalPayment(
     return payment;
   }
   if (!payment.paypalOrderId) return payment;
+  const currentMode =
+    process.env.PAYPAL_MODE?.trim() === "sandbox" ? "sandbox" : "live";
+  if (payment.mode !== currentMode) throw Error("PAYPAL_ENVIRONMENT_MISMATCH");
   let remote = await api.retrieve(payment.paypalOrderId);
   // Validate ownership/price even before attempting a charge.
   confirmedCapture(remote, payment);
@@ -379,6 +390,28 @@ export async function processPayPalPayment(
     if (["completed", "refunded", "conflict"].includes(current.status))
       return current;
     const paid = { captureId: capture.id, paidAt: new Date() };
+    if (current.mode === "sandbox") {
+      if (current.orderId) {
+        await tx.order.updateMany({
+          where: {
+            id: current.orderId,
+            provider: "paypal",
+            status: "pending_payment",
+          },
+          data: { status: "failed" },
+        });
+        await systemMessage(
+          tx,
+          current.orderId,
+          "Тест PayPal Sandbox успешно завершён. Настоящие деньги не получены; продажа, лицензия и поинты не оформлялись.",
+        );
+      }
+      return tx.payPalPayment.update({
+        where: { id },
+        data: { ...paid, status: "completed" },
+      });
+    }
+
     if (current.product === "beat" && current.orderId) {
       const order = await tx.order.findUniqueOrThrow({
         where: { id: current.orderId },

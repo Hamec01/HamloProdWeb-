@@ -8,7 +8,7 @@ import { getMarketContext } from "@/lib/market";
 import { isBeatStripeReady } from "@/lib/checkout/config";
 import { checkoutFormSchema } from "@/lib/validations/checkout";
 import { getDiscountPercent } from "@/lib/loyalty";
-import { isPayPalReady } from "@/lib/payments/paypal/config";
+import { canUsePayPal } from "@/lib/payments/paypal/availability";
 import { refreshExpiredStripeHold } from "@/lib/payments/stripe-checkout";
 
 export const runtime = "nodejs";
@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
   const locale = await getLocale();
   const provider = parsed.data.payment_method === "ru_link" ? "contact" : parsed.data.payment_method ?? "contact";
   if (provider === "stripe" && !isBeatStripeReady()) return err("Оплата Stripe пока недоступна.", 503);
-  if (provider === "paypal" && !isPayPalReady()) return err("Оплата PayPal пока недоступна.", 503);
+  if (provider === "paypal" && !(await canUsePayPal())) return err("Оплата PayPal пока недоступна.", 503);
   const market = getMarketContext(["stripe", "paypal"].includes(provider) ? "en" : parsed.data.payment_method === "ru_link" ? "ru" : locale);
 
   const beat = await prisma.beat.findUnique({

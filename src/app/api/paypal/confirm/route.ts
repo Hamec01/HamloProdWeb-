@@ -41,6 +41,7 @@ export async function POST(request: NextRequest) {
       {
         status: result.status,
         product: result.product,
+        sandbox: result.mode === "sandbox",
         orderId: result.orderId,
       },
       { headers: { "Cache-Control": "private, no-store" } },
