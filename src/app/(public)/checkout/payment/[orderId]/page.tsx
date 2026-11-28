@@ -18,7 +18,7 @@ export default async function CheckoutPaymentPage({ params }: { params: Promise<
   try { paymentData = await getOrderForPayment(orderId); } catch { notFound(); }
   const { order, beat, contractSnapshotExists } = paymentData;
   if (["paid", "pending_free_checkout"].includes(order.status) || beat.sold) redirect(`/orders/${order.id}`);
-  if (!contractSnapshotExists || !order.terms_accepted_at || !order.personal_data_consent_at) redirect(`/checkout/${beat.slug}?payment=${order.provider === "stripe" ? "stripe" : "contact"}`);
+  if (!contractSnapshotExists || !order.terms_accepted_at || !order.personal_data_consent_at) redirect(`/checkout/${beat.slug}?payment=${["stripe", "paypal"].includes(order.provider ?? "") ? order.provider : "contact"}`);
   const ru = locale === "ru";
   const finalPrice = resolveOrderFinalPrice(order);
   const total = formatMarketMoney(finalPrice, resolveOrderCurrency(order), locale);
@@ -28,7 +28,7 @@ export default async function CheckoutPaymentPage({ params }: { params: Promise<
     <CheckoutSteps current={3} locale={locale} />
     <div className="space-y-3">
       <p className="text-sm text-amber-200">{ru ? "Шаг 3 из 3" : "Step 3 of 3"}</p>
-      <h1 className="text-3xl leading-tight text-stone-100 sm:text-4xl">{free ? (ru ? "Получите бит за поинты" : "Redeem your beat") : manual ? (ru ? "Оплата через продавца" : "Pay through the producer") : ru ? "Оплата картой" : "Pay by card"}</h1>
+      <h1 className="text-3xl leading-tight text-stone-100 sm:text-4xl">{free ? (ru ? "Получите бит за поинты" : "Redeem your beat") : manual ? (ru ? "Оплата через продавца" : "Pay through the producer") : order.provider === "paypal" ? "PayPal" : ru ? "Оплата картой" : "Pay by card"}</h1>
     </div>
     <article className="space-y-4 rounded-xl border border-stone-600 bg-stone-950/70 p-5">
       <h2 className="break-words text-2xl text-stone-100">{beat.title}</h2>

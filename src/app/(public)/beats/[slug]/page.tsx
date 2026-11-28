@@ -10,6 +10,7 @@ import { getPublicSessionState } from "@/lib/auth/public-session";
 import { dictionary } from "@/lib/i18n";
 import { BeatInquiryActions } from "@/components/beats/beat-inquiry-actions";
 import { beatStripeAvailability } from "@/lib/checkout/stripe-availability";
+import { isPayPalReady } from "@/lib/payments/paypal/config";
 import { isBeatStripeReady } from "@/lib/checkout/config";
 import { prisma } from "@/lib/db/client";
 import { getLocale } from "@/lib/i18n-server";
@@ -80,7 +81,9 @@ export default async function BeatCasePage({ params }: { params: Promise<{ slug:
   const beatPrice = getBeatPriceForLocale(beat, locale);
   const priceLabel = formatMarketMoney(beatPrice, market.currency, locale);
   const stripeConfigured = isBeatStripeReady();
-  const hasDelivery = stripeConfigured && Boolean(await prisma.beat.findFirst({ where: { id: beat.id, OR: [{ archiveKey: { not: null } }, { delivery: { isNot: null } }] }, select: { id: true } }));
+  const paypalConfigured = isPayPalReady();
+  const hasDelivery = (stripeConfigured || paypalConfigured) && Boolean(await prisma.beat.findFirst({ where: { id: beat.id, OR: [{ archiveKey: { not: null } }, { delivery: { isNot: null } }] }, select: { id: true } }));
+  const paypal = beatStripeAvailability(paypalConfigured, beat.priceUsd, hasDelivery);
   const stripe = beatStripeAvailability(stripeConfigured, beat.priceUsd, hasDelivery);
 
   return (
@@ -135,7 +138,7 @@ export default async function BeatCasePage({ params }: { params: Promise<{ slug:
               <span className="text-sm uppercase tracking-[0.18em] text-[var(--color-paper-400)]">{t.currentPrice}</span>
               <span className="font-sans text-4xl uppercase tracking-[0.06em] text-[var(--color-paper-100)]">{priceLabel}</span>
             </div>
-            <BeatInquiryActions beatId={beat.id} beatSlug={beat.slug} isAuthenticated={session.isAuthenticated} locale={locale} stripeAvailable={stripe.available} stripeUnavailableReason={stripe.reason} priceUsd={beat.priceUsd} priceRub={beat.priceRub} />
+            <BeatInquiryActions beatId={beat.id} beatSlug={beat.slug} isAuthenticated={session.isAuthenticated} locale={locale} paypalAvailable={paypal.available} paypalUnavailableReason={paypal.reason} stripeAvailable={stripe.available} stripeUnavailableReason={stripe.reason} priceUsd={beat.priceUsd} priceRub={beat.priceRub} />
             {beat.reservationExpiresAt ? <p className="mt-4 text-sm text-amber-200">{locale === "ru" ? "Бронь до" : "Reserved until"} {new Intl.DateTimeFormat(locale === "ru" ? "ru-RU" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Helsinki" }).format(new Date(beat.reservationExpiresAt))} ({locale === "ru" ? "Хельсинки" : "Helsinki"})</p> : null}
             </>}
           </section>

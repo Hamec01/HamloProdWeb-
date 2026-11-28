@@ -26,6 +26,8 @@ export function BeatCard({
   isAuthenticated,
   initialReactionStats,
   stripeAvailable = false,
+  paypalAvailable = false,
+  paypalUnavailableReason,
   stripeUnavailableReason,
 }: {
   beat: Beat;
@@ -35,6 +37,8 @@ export function BeatCard({
   isAuthenticated: boolean;
   initialReactionStats?: BeatReactionStats;
   stripeAvailable?: boolean;
+  paypalAvailable?: boolean;
+  paypalUnavailableReason?: StripeUnavailableReason | null;
   stripeUnavailableReason?: StripeUnavailableReason | null;
 }) {
   const href = `${hrefBase}/${beat.slug}`,
@@ -117,6 +121,8 @@ export function BeatCard({
               isAuthenticated={isAuthenticated}
               locale={locale}
               stripeAvailable={stripeAvailable}
+              paypalAvailable={paypalAvailable}
+              paypalUnavailableReason={paypalUnavailableReason}
               stripeUnavailableReason={stripeUnavailableReason}
               priceUsd={beat.priceUsd}
               priceRub={beat.priceRub}

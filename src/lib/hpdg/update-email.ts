@@ -23,8 +23,8 @@ export function buildUpdateEmail(input: { subject: string; text: string }): KeyE
   return { ...input, html: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;line-height:1.6;white-space:pre-wrap">${linked}</div>` };
 }
 
-export function eligibleBuyer(key: { source: string; stripePaymentId: string | null; revokedAt: Date | string | null }) {
-  return !key.revokedAt && Boolean(key.stripePaymentId) && ["stripe", "stripe-csv"].includes(key.source);
+export function eligibleBuyer(key: { source: string; stripePaymentId: string | null; revokedAt: Date | string | null; paypalPayments?: { status: string; refundedAt: Date | null }[] }) {
+  return !key.revokedAt && ((Boolean(key.stripePaymentId) && ["stripe", "stripe-csv"].includes(key.source)) || Boolean(key.paypalPayments?.some((payment) => payment.status === "completed" && !payment.refundedAt)));
 }
 
 export function deliveryState(event: string): string {

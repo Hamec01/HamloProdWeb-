@@ -9,7 +9,7 @@ import type { LicenseProfileDetails } from "@/lib/account/license-profile";
 import { checkoutFormSchema, type CheckoutFormValues } from "@/lib/validations/checkout";
 
 type Props = {
-  paymentMethod: "stripe" | "contact" | "ru_link";
+  paymentMethod: "stripe" | "paypal" | "contact" | "ru_link";
   beatId: string;
   beatTitle: string;
   beatCaseNumber: string;
@@ -188,7 +188,7 @@ export function CheckoutForm({
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-      <p className="text-sm text-amber-200">{paymentMethod === "stripe" ? (locale === "ru" ? "Оплата картой через Stripe в USD. После оплаты PDF и ссылка на бит появятся в кабинете." : "Pay by card with Stripe in USD. Your PDF and beat download link appear in your account after payment.") : currency !== "RUB" ? (locale === "ru" ? "Оплата по договорённости с продавцом через сообщения на сайте." : "Arrange payment with the producer through site messages.") : (locale === "ru" ? "Оплата РФ в рублях. После проверки данных и договора вы сможете открыть ссылку оплаты. Продавец проверит поступление денег и выдаст бит с лицензией." : "For RUB payments, complete your details and review the agreement, then open the payment link. The producer checks the payment and releases your beat and license.")}</p>
+      <p className="text-sm text-amber-200">{paymentMethod === "paypal" ? (locale === "ru" ? "Оплата через PayPal в USD. После подтверждения оплаты PDF, файл бита и 25 поинтов появятся в кабинете." : "Pay with PayPal in USD. Your PDF, beat file and 25 points appear in your account after payment confirmation.") : paymentMethod === "stripe" ? (locale === "ru" ? "Оплата картой через Stripe в USD. После оплаты PDF и ссылка на бит появятся в кабинете." : "Pay by card with Stripe in USD. Your PDF and beat download link appear in your account after payment.") : currency !== "RUB" ? (locale === "ru" ? "Оплата по договорённости с продавцом через сообщения на сайте." : "Arrange payment with the producer through site messages.") : (locale === "ru" ? "Оплата РФ в рублях. После проверки данных и договора вы сможете открыть ссылку оплаты. Продавец проверит поступление денег и выдаст бит с лицензией." : "For RUB payments, complete your details and review the agreement, then open the payment link. The producer checks the payment and releases your beat and license.")}</p>
       <input type="hidden" {...register("beat_id")} />
       <input type="hidden" {...register("payment_method")} />
 

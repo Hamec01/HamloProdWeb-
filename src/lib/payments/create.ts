@@ -6,6 +6,8 @@ import { prisma } from "@/lib/db/client";
 import { getPublicSessionState } from "@/lib/auth/public-session";
 import { resolveOrderBasePrice, resolveOrderCurrency, resolveOrderFinalPrice } from "@/lib/orders/pricing";
 import { createLavaInvoice } from "@/lib/payments/lava";
+import { startPayPalBeatCheckout } from "@/lib/payments/paypal/service";
+import { isPayPalReady } from "@/lib/payments/paypal/config";
 import { startStripeCheckout } from "@/lib/payments/stripe-checkout";
 import { isBeatStripeReady } from "@/lib/checkout/config";
 import { toOrderRow, type OrderRow } from "@/lib/orders/order-row";
@@ -14,7 +16,7 @@ type BeatPaymentRow = { id: string; title: string; slug: string; price_rub: numb
 type ContractPaymentRow = { id: string; html_snapshot: string };
 
 type FreeOrderResult = { kind: "free"; orderId: string; status: "pending_free_checkout" | "paid"; paymentUrl: null };
-type PaidOrderResult = { kind: "paid"; orderId: string; status: "pending_payment"; paymentUrl: string };
+type PaidOrderResult = { paymentId?: string; kind: "paid"; orderId: string; status: "pending_payment"; paymentUrl: string };
 export type PaymentPreparationResult = FreeOrderResult | PaidOrderResult;
 
 function clampDiscountPercent(value: number) {
@@ -108,6 +110,10 @@ export async function preparePaymentCreation(orderId: string): Promise<PaymentPr
     return { kind: "free", orderId: order.id, status: "pending_free_checkout", paymentUrl: null };
   }
 
+  if (order.provider === "paypal" && resolveOrderFinalPrice(order) > 0) {
+    if (!isPayPalReady()) throw Error("PAYPAL_NOT_CONFIGURED");
+    return startPayPalBeatCheckout(order.id, await requireBuyerUserId());
+  }
   if (order.provider === "stripe" && resolveOrderFinalPrice(order) > 0) {
     if (!isBeatStripeReady()) throw new Error("STRIPE_NOT_CONFIGURED");
     return startStripeCheckout(order.id, await requireBuyerUserId());

@@ -6,10 +6,12 @@ type License = {
   stripePaymentId: string | null;
   revokedAt: Date | null;
   checkouts: { refundedAt: Date | null }[];
+  paypalPayments?: { status: string; refundedAt: Date | null }[];
 };
 
 export function licenseAccessKind(license: License): "purchased" | "granted" | null {
   if (license.revokedAt) return null;
+  if (license.paypalPayments?.some((payment) => payment.status === "completed" && !payment.refundedAt)) return "purchased";
   if (license.checkouts.some((checkout) => !checkout.refundedAt)) return "purchased";
   if (license.source === "manual") return "granted";
   if (["stripe", "stripe-csv"].includes(license.source) && license.stripePaymentId && license.checkouts.length === 0) return "purchased";
@@ -29,7 +31,7 @@ export async function getHpdgAccountAccess(userId: string, db = prisma): Promise
   `;
   const licenses = await db.hpdgLicenseKey.findMany({
     where: { id: { in: ids.map(({ id }) => id) } },
-    select: { key: true, source: true, stripePaymentId: true, revokedAt: true, checkouts: { select: { refundedAt: true } } },
+    select: { key: true, source: true, stripePaymentId: true, revokedAt: true, checkouts: { select: { refundedAt: true } }, paypalPayments: { select: { status: true, refundedAt: true } } },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
   });
   const eligible = licenses.map((license) => ({ license, kind: licenseAccessKind(license) }));

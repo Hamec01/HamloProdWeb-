@@ -1,3 +1,5 @@
+import { PayPalProductButton } from "@/components/paypal/paypal-product-button";
+import { isPayPalReady } from "@/lib/payments/paypal/config";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Image from "next/image";
@@ -255,12 +257,12 @@ export default async function SectorVstPage({ params }: { params: Promise<{ loca
         ],
         buyEyebrow: "РАННИЙ ДОСТУП",
         buyTitle: "Купить HPDG",
-        buyText: `HPDG ${VERSION_LABEL} стоит ${PRICE}. После оплаты на email из Stripe приходит ключ лицензии.`,
+        buyText: `HPDG ${VERSION_LABEL} стоит ${PRICE}. После оплаты на email, указанный при оплате приходит ключ лицензии.`,
         tierDescription: "Текущая бета HPDG для Windows и обновления через кнопку Update.",
         tierIncludes: ["VST3-плагин и 1478 фабричных семплов (один установщик ~188 МБ)", "Ключ лицензии на email — обновления прямо в плагине", "Windows 10/11 64-bit · без активации"],
         tierButton: `Купить за ${PRICE}`,
         howTitle: "Как это работает",
-        how: "Оплати на странице Stripe и укажи email. На него придёт ключ лицензии: с ним скачай HPDG на hamloprod.org/hpdg/download и введи ключ один раз в плагине — дальше новые версии приходят через кнопку Update. Вопросы: hello@hamloprod.org.",
+        how: "Выбери Stripe или PayPal и укажи email. На него придёт ключ лицензии: с ним скачай HPDG на hamloprod.org/hpdg/download и введи ключ один раз в плагине — дальше новые версии приходят через кнопку Update. Вопросы: hello@hamloprod.org.",
         honest: "Честно: HPDG — бета. Делай бэкапы проектов и пиши нам об ошибках (версия HPDG, Windows, DAW, жанр, стиль, BPM, Seed и шаги).",
         faqTitle: "Частые вопросы",
         faq: [
@@ -268,7 +270,7 @@ export default async function SectorVstPage({ params }: { params: Promise<{ loca
           ["Какие DAW поддерживаются?", "Проверено в FL Studio. Должна работать любая 64-битная DAW для Windows, которая загружает VST3 — если что-то не так, напиши нам."],
           ["Можно ли продавать и выпускать биты, сделанные в HPDG?", "Да. Паттерны, MIDI и аудио, которые ты делаешь в HPDG, — включая встроенные звуки внутри твоих треков — твои: выпускай и продавай их без отчислений. Нельзя только перепродавать или раздавать сами фабричные семплы (как семпл-пак или кит)."],
           ["Есть версия для Mac?", "Нет. HPDG — VST3-плагин только для Windows."],
-          ["Как получить HPDG после оплаты?", "Ключ лицензии приходит на email, указанный в Stripe. С ним HPDG скачивается на hamloprod.org/hpdg/download."],
+          ["Как получить HPDG после оплаты?", "Ключ лицензии приходит на email, указанный при оплате. С ним HPDG скачивается на hamloprod.org/hpdg/download."],
           ["Как обновиться?", "Нажми Update в шапке плагина. Или запусти новый установщик поверх старого — проекты и настройки сохранятся."],
           ["Как удалить?", "Параметры Windows → Приложения → HPDG VST3."],
         ],
@@ -398,12 +400,12 @@ export default async function SectorVstPage({ params }: { params: Promise<{ loca
         ],
         buyEyebrow: "EARLY ACCESS",
         buyTitle: "Get HPDG",
-        buyText: `HPDG ${VERSION_LABEL} costs ${PRICE}. After payment, your license key is sent to the email used in Stripe.`,
+        buyText: `HPDG ${VERSION_LABEL} costs ${PRICE}. After payment, your license key is sent to the email entered at checkout.`,
         tierDescription: "The current HPDG beta for Windows plus updates through the Update button.",
         tierIncludes: ["VST3 plugin and 1147 factory samples (one ~160 MB installer)", "License key by email — updates right in the plugin", "Windows 10/11 64-bit · no activation"],
         tierButton: `Buy for ${PRICE}`,
         howTitle: "How it works",
-        how: "Pay on Stripe and enter your email. Your license key arrives there: download HPDG at hamloprod.org/hpdg/download and enter the key once in the plugin — new versions then arrive through its Update button. Questions: hello@hamloprod.org.",
+        how: "Choose Stripe or PayPal and enter your email. Your license key arrives there: download HPDG at hamloprod.org/hpdg/download and enter the key once in the plugin — new versions then arrive through its Update button. Questions: hello@hamloprod.org.",
         honest: "Honest note: HPDG is in beta. Keep backups of your projects and tell us about bugs (HPDG version, Windows, DAW, genre, style, BPM, Seed and the steps).",
         faqTitle: "FAQ",
         faq: [
@@ -411,7 +413,7 @@ export default async function SectorVstPage({ params }: { params: Promise<{ loca
           ["Which DAWs?", "Tested in FL Studio. Any 64-bit Windows DAW that loads VST3 should work — tell us if something doesn't."],
           ["Can I sell and release beats made with HPDG?", "Yes. Patterns, MIDI and audio you make with HPDG — including the factory sounds inside your tracks — are yours to release and sell, royalty-free. You just can't resell or share the factory samples themselves (as a sample pack or kit)."],
           ["Is there a Mac version?", "No. HPDG is a VST3 plugin for Windows only."],
-          ["How do I get HPDG after paying?", "Your license key is sent to the email used in Stripe. With it you download HPDG at hamloprod.org/hpdg/download."],
+          ["How do I get HPDG after paying?", "Your license key is sent to the email entered at checkout. With it you download HPDG at hamloprod.org/hpdg/download."],
           ["How do I update?", "Press Update in the plugin header. Or run the new installer over the old one — projects and settings stay."],
           ["How do I uninstall?", "Windows Settings → Apps → HPDG VST3."],
         ],
@@ -711,6 +713,7 @@ export default async function SectorVstPage({ params }: { params: Promise<{ loca
               <a className={styles.tierButton} href={buyHref} target="_blank" rel="noreferrer">
                 {t.tierButton}<span aria-hidden="true">↗</span>
               </a>
+              {isPayPalReady() ? <PayPalProductButton product="hpdg" locale={locale} className={styles.tierButton} /> : null}
             </div>
           </article>
         </div>

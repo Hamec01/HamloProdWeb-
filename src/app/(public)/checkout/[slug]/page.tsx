@@ -1,3 +1,4 @@
+import { isPayPalReady } from "@/lib/payments/paypal/config";
 import { getBeatCheckoutProvider, isBeatStripeReady } from "@/lib/checkout/config";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
@@ -30,7 +31,7 @@ export default async function CheckoutPage({
   });
 
   if (!session.isAuthenticated || !session.userId) {
-    redirect(`/auth?next=${encodeURIComponent(`/checkout/${slug}${payment === "stripe" || payment === "contact" || payment === "ru" ? `?payment=${payment}` : ""}`)}`);
+    redirect(`/auth?next=${encodeURIComponent(`/checkout/${slug}${payment === "stripe" || payment === "paypal" || payment === "contact" || payment === "ru" ? `?payment=${payment}` : ""}`)}`);
   }
 
   const beat = await getBeatBySlug(slug);
@@ -43,13 +44,14 @@ export default async function CheckoutPage({
     redirect(`/${locale}/beats/${slug}`);
   }
 
-  let provider = payment === "stripe" ? "stripe" : payment === "contact" ? "contact" : getBeatCheckoutProvider(locale);
+  let provider: "paypal" | "stripe" | "contact" = payment === "paypal" ? "paypal" : payment === "stripe" ? "stripe" : payment === "contact" ? "contact" : getBeatCheckoutProvider(locale);
+  if (provider === "paypal" && !isPayPalReady()) redirect(`/beats/${slug}`);
   if (provider === "stripe" && !isBeatStripeReady()) redirect(`/beats/${slug}`);
-  if (provider === "stripe" && !await prisma.beat.findFirst({ where: { id: beat.id, OR: [{ archiveKey: { not: null } }, { delivery: { isNot: null } }] }, select: { id: true } })) {
-    if (payment === "stripe") redirect(`/beats/${slug}`);
+  if (["stripe", "paypal"].includes(provider) && !await prisma.beat.findFirst({ where: { id: beat.id, OR: [{ archiveKey: { not: null } }, { delivery: { isNot: null } }] }, select: { id: true } })) {
+    if (payment === "stripe" || payment === "paypal") redirect(`/beats/${slug}`);
     provider = "contact";
   }
-  const market = getMarketContext(provider === "stripe" ? "en" : payment === "ru" ? "ru" : locale);
+  const market = getMarketContext(["stripe", "paypal"].includes(provider) ? "en" : payment === "ru" ? "ru" : locale);
   const basePrice = market.currency === "RUB" ? beat.priceRub ?? 2500 : beat.priceUsd;
 
   const [licenseProfile, loyalty, draft] = await Promise.all([prisma.buyerLicenseProfile.findUnique({ where: { userId: session.userId } }), prisma.loyaltyPoint.findUnique({

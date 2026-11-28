@@ -32,8 +32,19 @@ export async function releaseExpiredReservations() {
   `;
 }
 
+/** Only our server can capture PayPal orders. A claim that never reached the
+ * capture step can expire; a capturing/uncertain claim stays protected. */
+export async function releaseExpiredPayPalClaims(tx: Prisma.TransactionClient, beatId: string) {
+  const expired = await tx.payPalPayment.findMany({ where: { order: { beatId, provider: "paypal", status: "pending_payment" }, status: "created", expiresAt: { lte: new Date() } }, select: { id: true, orderId: true } });
+  for (const payment of expired) {
+    await tx.payPalPayment.update({ where: { id: payment.id }, data: { status: "expired" } });
+    await tx.order.updateMany({ where: { id: payment.orderId!, provider: "paypal", status: "pending_payment" }, data: { status: "failed" } });
+  }
+}
+
 export async function checkBeatForBuyer(tx: Prisma.TransactionClient, beatId: string, buyerId?: string | null, allowStaffHold = false, paymentOrderId?: string) {
   await lockBeatRow(tx, beatId);
+  await releaseExpiredPayPalClaims(tx, beatId);
   let beat = await tx.beat.findUniqueOrThrow({ where: { id: beatId } });
   if (beat.reservationExpiresAt && beat.reservationExpiresAt <= new Date()) {
     const oldOrder = beat.reservationOrderId;

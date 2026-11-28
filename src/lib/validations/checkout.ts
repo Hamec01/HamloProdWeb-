@@ -2,7 +2,7 @@ import { z } from "zod";
 import { optionalBuyerPhone } from "@/lib/account/license-profile";
 
 export const checkoutFormSchema = z.object({
-  payment_method: z.enum(["stripe", "contact", "ru_link"]).optional(),
+  payment_method: z.enum(["stripe", "paypal", "contact", "ru_link"]).optional(),
   beat_id: z.string().uuid(),
   buyer_name: z.string().trim().min(2, "Введите полное имя").max(180),
   buyer_stage_name: z.string().trim().max(120).optional(),

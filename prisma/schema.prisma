@@ -464,6 +464,7 @@ model Order {
   contract Contract?
   adminDraft AdminContractDraft?
   ruPaymentAttempt RuPaymentAttempt?
+  paypalPayment PayPalPayment?
   receiptEmails OrderReceiptEmail[]
   messages OrderMessage[]
   heldBeats Beat[] @relation("HeldBeatOrder")
@@ -709,6 +710,7 @@ model HpdgLicenseKey {
 
   downloads HpdgDownload[]
   checkouts HpdgStripeCheckout[]
+  paypalPayments PayPalPayment[]
   updateRecipients HpdgUpdateRecipient[]
 
   @@index([email])
@@ -943,4 +945,33 @@ model RuPaymentAttempt {
   openCount Int @default(1) @map("open_count")
   reportedPaidAt DateTime? @map("reported_paid_at") @db.Timestamptz(6)
   @@map("ru_payment_attempts")
+}
+
+/// Direct PayPal Orders v2 checkout. Access is an HttpOnly capability cookie for
+/// guest HPDG/tip purchases; beat purchases also require their buyer account.
+model PayPalPayment {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  product String
+  orderId String? @unique @map("order_id") @db.Uuid
+  order Order? @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  email String?
+  amountMinor Int @map("amount_minor")
+  currency String
+  status String @default("created")
+  accessHash String @map("access_hash")
+  paypalOrderId String? @unique @map("paypal_order_id")
+  captureId String? @unique @map("capture_id")
+  approvalUrl String? @map("approval_url")
+  licenseKeyId String? @map("license_key_id") @db.Uuid
+  licenseKey HpdgLicenseKey? @relation(fields: [licenseKeyId], references: [id], onDelete: Restrict)
+  createdKey Boolean @default(false) @map("created_key")
+  emailedAt DateTime? @map("emailed_at") @db.Timestamptz(6)
+  paidAt DateTime? @map("paid_at") @db.Timestamptz(6)
+  refundedAt DateTime? @map("refunded_at") @db.Timestamptz(6)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  @@index([status, createdAt])
+  @@index([licenseKeyId])
+  @@map("paypal_payments")
 }

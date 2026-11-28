@@ -1,15 +1,21 @@
 import { createHash } from "node:crypto";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/client";
 import { getMailConfig } from "./key-email";
 import { buildUpdateEmail, defaultUpdateEmail, eligibleBuyer, retrieveDelivery, sendUpdateEmail, UpdateSendError } from "./update-email";
 
 export class CampaignError extends Error {}
 
+const paidKeyWhere: Prisma.HpdgLicenseKeyWhereInput = { revokedAt: null, OR: [
+  { source: { in: ["stripe", "stripe-csv"] }, stripePaymentId: { not: null } },
+  { paypalPayments: { some: { status: "completed", refundedAt: null } } },
+] };
+
 export async function campaignView(releaseId: string) {
   const [release, campaign, keys] = await Promise.all([
     prisma.hpdgRelease.findUniqueOrThrow({ where: { id: releaseId } }),
     prisma.hpdgUpdateCampaign.findUnique({ where: { releaseId }, include: { recipients: { orderBy: { email: "asc" } } } }),
-    prisma.hpdgLicenseKey.findMany({ where: { revokedAt: null, source: { in: ["stripe", "stripe-csv"] }, stripePaymentId: { not: null } }, select: { email: true } }),
+    prisma.hpdgLicenseKey.findMany({ where: paidKeyWhere, select: { email: true } }),
   ]);
   return {
     releaseId, version: release.version, isCurrent: release.isCurrent,
@@ -37,7 +43,7 @@ export async function prepareCampaign(input: { releaseId: string; subject: strin
     if (!release.isCurrent) throw new CampaignError("Сначала опубликуй релиз и сделай его текущим.");
     if (await tx.hpdgUpdateCampaign.findUnique({ where: { releaseId: input.releaseId } })) return;
     const keys = await tx.hpdgLicenseKey.findMany({
-      where: { revokedAt: null, source: { in: ["stripe", "stripe-csv"] }, stripePaymentId: { not: null } },
+      where: paidKeyWhere,
       orderBy: { createdAt: "asc" }, select: { id: true, email: true },
     });
     const recipients = new Map<string, string>();
@@ -90,7 +96,7 @@ export async function sendCampaign(releaseId: string) {
   });
   for (const recipient of recipients) {
     const claimed = await prisma.$transaction(async (tx) => {
-      const key = await tx.hpdgLicenseKey.findUnique({ where: { id: recipient.licenseKeyId } });
+      const key = await tx.hpdgLicenseKey.findUnique({ where: { id: recipient.licenseKeyId }, include: { paypalPayments: { select: { status: true, refundedAt: true } } } });
       const active = key && eligibleBuyer(key);
       return tx.hpdgUpdateRecipient.updateMany({
         where: { id: recipient.id, status: { in: ["pending", "rejected"] } },

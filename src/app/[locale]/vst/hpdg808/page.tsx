@@ -1,3 +1,5 @@
+import { PayPalProductButton } from "@/components/paypal/paypal-product-button";
+import { isPayPalReady } from "@/lib/payments/paypal/config";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -192,6 +194,7 @@ export default async function Hpdg808Page({ params }: PageProps) {
           <h2 id="tip-title">{isRu ? "Оставишь на чай? =)" : "A cup of tea? =)"}</h2>
           <p>{isRu ? "Если инструмент пригодился, можешь поддержать разработку любой суммой. Просто спасибо — тоже отлично." : "If the instrument helps your music, you can support development with any amount. A simple thank you is lovely, too."}</p>
           {tipHref ? <a className={styles.secondaryButton} href={tipHref} target="_blank" rel="noreferrer">{isRu ? "Оставить на чай" : "Leave a tip"}<span aria-hidden="true">↗</span></a> : null}
+          {isPayPalReady() ? <PayPalProductButton product="tip" locale={isRu ? "ru" : "en"} className={styles.secondaryButton} /> : null}
           <p className={styles.fine}>{isRu ? "Чаевые добровольные. Скачивание всегда бесплатное." : "Tips are optional. The download is always free."}</p>
         </aside>
       </section>

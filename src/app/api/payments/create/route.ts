@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireBuyer } from "@/lib/auth/public-guard";
 import { preparePaymentCreation } from "@/lib/payments/create";
+import { paypalAccessToken, paypalCookieName } from "@/lib/payments/paypal/access";
 import { paymentCreateRequestSchema } from "@/lib/validations/payments";
 
 export const runtime = "nodejs";
@@ -20,7 +21,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const result = await preparePaymentCreation(parsed.data.orderId);
-    return NextResponse.json(
+    const response = NextResponse.json(
       {
         orderId: result.orderId,
         kind: result.kind,
@@ -30,9 +31,13 @@ export async function POST(request: NextRequest) {
       },
       { status: 200 },
     );
+    if (result.kind === "paid" && result.paymentId) response.cookies.set(paypalCookieName(result.paymentId), paypalAccessToken(result.paymentId), { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 86400 });
+    return response;
   } catch (error) {
     const reason = error instanceof Error ? error.message : "UNKNOWN_ERROR";
 
+    if (reason === "PAYPAL_CHECKOUT_EXPIRED") return err("Время оплаты истекло. Начните оформление заново / Checkout expired. Please start again.", 409);
+    if (reason.startsWith("PAYPAL_")) return err("Не удалось открыть PayPal. Повторите позже или напишите продавцу / PayPal is unavailable. Please retry or message the producer.", 503);
     if (reason === "BEAT_DELIVERY_MISSING") return err("Для этого бита ещё не настроена выдача файла. Напишите продавцу.", 409);
     if (["BEAT_PAYMENT_PENDING", "BEAT_NOT_AVAILABLE", "BEAT_RESERVED"].includes(reason)) return err("Бит уже продан, забронирован или оплачивается другим покупателем.", 409);
     if (reason === "STRIPE_CHECKOUT_RECOVERY_REQUIRED") return err("Платёж требует проверки продавцом. Откройте переписку по заказу.", 409);

@@ -4,6 +4,7 @@ import type { Beat } from "@/types";
 import type { BeatReactionStats } from "@/lib/beats/pagination";
 import { prisma } from "@/lib/db/client";
 import { beatStripeAvailability } from "@/lib/checkout/stripe-availability";
+import { isPayPalReady } from "@/lib/payments/paypal/config";
 import { isBeatStripeReady } from "@/lib/checkout/config";
 
 export async function BeatGrid({
@@ -20,8 +21,9 @@ export async function BeatGrid({
   reactions?: Record<string, BeatReactionStats>;
 }) {
   const stripeConfigured = isBeatStripeReady();
+  const paypalConfigured = isPayPalReady();
   const readyIds =
-    stripeConfigured && beats.length
+    (stripeConfigured || paypalConfigured) && beats.length
       ? await prisma.beat.findMany({
           where: {
             id: {
@@ -46,6 +48,8 @@ export async function BeatGrid({
           hrefBase={hrefBase}
           isAuthenticated={isAuthenticated}
           initialReactionStats={reactions?.[beat.id]}
+          paypalAvailable={beatStripeAvailability(paypalConfigured, beat.priceUsd, stripeBeats.has(beat.id)).available}
+          paypalUnavailableReason={beatStripeAvailability(paypalConfigured, beat.priceUsd, stripeBeats.has(beat.id)).reason}
           stripeAvailable={
             beatStripeAvailability(
               stripeConfigured,

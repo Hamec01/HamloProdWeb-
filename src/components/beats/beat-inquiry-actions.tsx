@@ -15,6 +15,8 @@ export function BeatInquiryActions({
   locale,
   compact = false,
   stripeAvailable = false,
+  paypalAvailable = false,
+  paypalUnavailableReason,
   stripeUnavailableReason,
   priceUsd,
   priceRub,
@@ -25,6 +27,8 @@ export function BeatInquiryActions({
   locale: "ru" | "en";
   compact?: boolean;
   stripeAvailable?: boolean;
+  paypalAvailable?: boolean;
+  paypalUnavailableReason?: StripeUnavailableReason | null;
   stripeUnavailableReason?: StripeUnavailableReason | null;
   priceUsd?: number;
   priceRub?: number;
@@ -121,8 +125,8 @@ export function BeatInquiryActions({
       {!compact ? (
         <p className="text-xs leading-5 text-stone-300">
           {locale === "ru"
-            ? "Нажмите «Купить бит», чтобы выбрать Stripe, оплату через продавца или бронь."
-            : "Choose Buy beat for Stripe, payment through the producer or a reservation."}
+            ? "Нажмите «Купить бит», чтобы выбрать Stripe, PayPal, оплату через продавца или бронь."
+            : "Choose Buy beat for Stripe, PayPal, payment through the producer or a reservation."}
         </p>
       ) : null}
       <dialog
@@ -169,6 +173,11 @@ export function BeatInquiryActions({
               reason={stripeUnavailableReason}
               locale={locale}
             />
+          </section>
+          <section className="space-y-3 border border-amber-900/70 p-4">
+            <h3 className="text-lg">PayPal</h3>
+            <p className="text-xs leading-5 text-stone-300">{locale === "ru" ? "Оплата напрямую через PayPal в USD. После подтверждения оплаты PDF, файл бита и 25 поинтов появятся в кабинете." : "Pay directly with PayPal in USD. Your PDF, beat file and 25 points appear in your account after payment confirmation."}</p>
+            <StripePurchaseOption provider="PayPal" href={`/checkout/${encodeURIComponent(beatSlug)}?payment=paypal`} priceUsd={priceUsd} available={paypalAvailable} reason={paypalUnavailableReason} locale={locale} />
           </section>
           <section className="space-y-3 border border-stone-700 p-4">
             <h3 className="text-lg">

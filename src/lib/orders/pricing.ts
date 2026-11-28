@@ -29,7 +29,7 @@ export function resolveOrderMarket(order: LegacyPriceShape): Market {
 }
 
 export function resolveOrderProvider(order: LegacyPriceShape): PaymentProvider | "internal" {
-  if (order.provider === "lava" || order.provider === "internal" || order.provider === "stripe" || order.provider === "contact") {
+  if (order.provider === "lava" || order.provider === "internal" || order.provider === "stripe" || order.provider === "contact" || order.provider === "paypal") {
     return order.provider;
   }
 

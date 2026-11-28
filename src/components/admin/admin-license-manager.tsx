@@ -248,7 +248,7 @@ export function AdminLicenseManager({ beats, sales, canCreateSales, deliveryRead
                   <td className="px-5 py-4">{sale.beatTitle}<br /><span className="text-xs text-[var(--color-paper-400)]">{new Intl.DateTimeFormat("ru-RU", { dateStyle: "medium" }).format(new Date(sale.createdAt))}</span></td>
                   <td className="px-5 py-4">{sale.buyerName}<br /><span className="text-xs text-[var(--color-paper-400)]">{sale.buyerEmail}</span><br /><Link className="mt-2 inline-block underline" href={`/orders/${sale.id}`}>{sale.newMessage ? "Новое сообщение — открыть чат" : "Переписка / выдать MP3"}</Link></td>
                   <td className="px-5 py-4">{new Intl.NumberFormat("ru-RU", { style: "currency", currency: sale.currency, maximumFractionDigits: Number.isInteger(sale.amount) ? 0 : 2 }).format(sale.amount)}</td>
-                  <td className="px-5 py-4"><span className="text-amber-200">{sale.provider === "stripe" ? "Stripe · SOLD" : "SOLD"}</span><p className="mt-1 text-xs text-stone-300">{sale.provider === "stripe" ? "Оплачено автоматически" : "Продажа подтверждена"}</p></td>
+                  <td className="px-5 py-4"><span className="text-amber-200">{["stripe", "paypal"].includes(sale.provider ?? "") ? `${sale.provider === "paypal" ? "PayPal" : "Stripe"} · SOLD` : "SOLD"}</span><p className="mt-1 text-xs text-stone-300">{["stripe", "paypal"].includes(sale.provider ?? "") ? "Оплачено автоматически" : "Продажа подтверждена"}</p></td>
                   <td className="px-5 py-4">
                     <button
                       type="button"

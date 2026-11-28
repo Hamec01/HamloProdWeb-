@@ -8,6 +8,7 @@ import { getMarketContext } from "@/lib/market";
 import { isBeatStripeReady } from "@/lib/checkout/config";
 import { checkoutFormSchema } from "@/lib/validations/checkout";
 import { getDiscountPercent } from "@/lib/loyalty";
+import { isPayPalReady } from "@/lib/payments/paypal/config";
 import { refreshExpiredStripeHold } from "@/lib/payments/stripe-checkout";
 
 export const runtime = "nodejs";
@@ -42,7 +43,8 @@ export async function POST(request: NextRequest) {
   const locale = await getLocale();
   const provider = parsed.data.payment_method === "ru_link" ? "contact" : parsed.data.payment_method ?? "contact";
   if (provider === "stripe" && !isBeatStripeReady()) return err("Оплата Stripe пока недоступна.", 503);
-  const market = getMarketContext(provider === "stripe" ? "en" : parsed.data.payment_method === "ru_link" ? "ru" : locale);
+  if (provider === "paypal" && !isPayPalReady()) return err("Оплата PayPal пока недоступна.", 503);
+  const market = getMarketContext(["stripe", "paypal"].includes(provider) ? "en" : parsed.data.payment_method === "ru_link" ? "ru" : locale);
 
   const beat = await prisma.beat.findUnique({
     where: { id: beat_id },
@@ -53,7 +55,7 @@ export async function POST(request: NextRequest) {
     return err("Beat is not available for purchase.", 409);
   }
 
-  if (provider === "stripe" && ((!beat.delivery && !beat.archiveKey) || beat.priceUsd < 1)) return err("Для этого бита автоматическая оплата и выдача пока не настроены. Напишите продавцу.", 409);
+  if (["stripe", "paypal"].includes(provider) && ((!beat.delivery && !beat.archiveKey) || beat.priceUsd < 1)) return err("Для этого бита автоматическая оплата и выдача пока не настроены. Напишите продавцу.", 409);
 
   const loyalty = await prisma.loyaltyPoint.findUnique({
     where: { userId: guard.context.userId },

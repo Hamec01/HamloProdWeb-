@@ -41,7 +41,7 @@ export default async function ContractPreviewPage({ params }: { params: Promise<
         <div><dt className="text-sm text-stone-400">Email</dt><dd className="break-all text-stone-100">{order.buyer_email}</dd></div>
         <div className="flex flex-wrap items-end justify-between gap-2 border-t border-stone-700 pt-4"><dt className="text-stone-200">{ru ? "Итого" : "Total"}</dt><dd className="text-3xl font-semibold text-amber-200">{total}</dd></div>
       </dl>
-      <Link href={`/checkout/${beat.slug}?payment=${order.provider === "stripe" ? "stripe" : "contact"}`} className={checkoutSecondaryClass}>{ru ? "Исправить данные" : "Edit my details"}</Link>
+      <Link href={`/checkout/${beat.slug}?payment=${["stripe", "paypal"].includes(order.provider ?? "") ? order.provider : "contact"}`} className={checkoutSecondaryClass}>{ru ? "Исправить данные" : "Edit my details"}</Link>
     </article>
     <ContractReview html={snapshotHtml} locale={locale} />
     <CheckoutActions>

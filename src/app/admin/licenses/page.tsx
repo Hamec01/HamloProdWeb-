@@ -15,7 +15,7 @@ export default async function AdminLicensesPage({ searchParams }: { searchParams
   const session = await requireAdminSession();
   if (session.role !== "ADMIN") redirect("/admin/dashboard");
   const archived = (await searchParams).requests === "archived";
-  const [beats, orders, seller, requests, stripeRequests, deliveryBeats] = await Promise.all([
+  const [beats, orders, seller, requests, onlineRequests, deliveryBeats] = await Promise.all([
     getAdminBeats(),
     prisma.order.findMany({
       where: { licenseType: "exclusive", status: { in: ["paid", "pending_free_checkout"] } },
@@ -25,7 +25,7 @@ export default async function AdminLicensesPage({ searchParams }: { searchParams
     }),
     getSellerIdentity({ strict: false }),
     prisma.order.findMany({ where: { provider: "contact", licenseType: "exclusive", status: "draft", adminArchivedAt: archived ? { not: null } : null }, include: { beat: { select: { title: true, slug: true, archiveKey: true, delivery: { select: { beatId: true } }, reservationOrderId: true, reservationExpiresAt: true } }, contract: { select: { htmlSnapshot: true } }, ruPaymentAttempt: { select: { openedAt: true, lastOpenedAt: true, openCount: true, reportedPaidAt: true } }, messages: { where: { authorRole: "buyer" }, orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } } }, orderBy: [{ updatedAt: "desc" }, { createdAt: "desc" }], take: 50 }),
-    prisma.order.findMany({ where: { provider: "stripe", status: "pending_payment" }, include: { beat: { select: { title: true } } }, orderBy: { createdAt: "desc" }, take: 100 }),
+    prisma.order.findMany({ where: { provider: { in: ["stripe", "paypal"] }, status: "pending_payment" }, include: { beat: { select: { title: true } } }, orderBy: { createdAt: "desc" }, take: 100 }),
     prisma.beat.findMany({ where: { OR: [{ archiveKey: { not: null } }, { delivery: { isNot: null } }] }, select: { id: true } }),
   ]);
 
@@ -53,9 +53,9 @@ export default async function AdminLicensesPage({ searchParams }: { searchParams
         <div className="mt-5"><LicenseSellerForm identity={seller} /></div>
       </details>
 
-      {stripeRequests.length ? <section className="case-panel space-y-4 p-5">
-        <h2 className="text-2xl">Ожидают оплаты Stripe</h2>
-        {stripeRequests.map((order) => <div key={order.id} className="flex flex-wrap justify-between gap-3 border border-stone-700 p-4 text-sm"><span>{order.beat.title} · {order.buyerName || order.buyerEmail}</span><Link href={`/orders/${order.id}`} className="text-amber-200 underline">Открыть платёж / проверить статус</Link></div>)}
+      {onlineRequests.length ? <section className="case-panel space-y-4 p-5">
+        <h2 className="text-2xl">Ожидают онлайн-оплаты</h2>
+        {onlineRequests.map((order) => <div key={order.id} className="flex flex-wrap justify-between gap-3 border border-stone-700 p-4 text-sm"><span>{order.provider === "paypal" ? "PayPal" : "Stripe"} · {order.beat.title} · {order.buyerName || order.buyerEmail}</span><Link href={`/orders/${order.id}`} className="text-amber-200 underline">Открыть платёж / проверить статус</Link></div>)}
       </section> : null}
 
       <ManualLicenseRequests archived={archived} orders={requests.map((order) => ({ id: order.id, beatTitle: order.beat.title, beatSlug: order.beat.slug, deliveryReady: Boolean(order.beat.archiveKey || order.beat.delivery), buyerName: order.buyerName || order.buyerEmail, buyerEmail: order.buyerEmail, amount: order.amountMinor === null ? order.finalPrice : order.amountMinor / 100, currency: order.currency, ruPaymentOpenedAt: order.ruPaymentAttempt?.openedAt.toISOString() ?? null, ruPaymentLastOpenedAt: order.ruPaymentAttempt?.lastOpenedAt.toISOString() ?? null, ruPaymentReportedAt: order.ruPaymentAttempt?.reportedPaidAt?.toISOString() ?? null, ruPaymentOpenCount: order.ruPaymentAttempt?.openCount ?? 0, hasContract: Boolean(order.termsAcceptedAt && order.personalDataConsentAt && order.contract?.htmlSnapshot.startsWith("<!doctype html>")), newMessage: Boolean(order.messages[0] && (!order.adminLastReadAt || order.messages[0].createdAt > order.adminLastReadAt)), reservationExpiresAt: order.beat.reservationOrderId === order.id ? order.beat.reservationExpiresAt?.toISOString() ?? null : null }))} />
