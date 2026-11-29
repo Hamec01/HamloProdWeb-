@@ -1,4 +1,4 @@
-import { PayPalProductButton } from "@/components/paypal/paypal-product-button";
+import { HpdgBuyButton } from "@/components/hpdg/hpdg-buy-button";
 import { canUsePayPal } from "@/lib/payments/paypal/availability";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
@@ -262,7 +262,7 @@ export default async function SectorVstPage({ params }: { params: Promise<{ loca
         tierIncludes: ["VST3-плагин и 1478 фабричных семплов (один установщик ~188 МБ)", "Ключ лицензии на email — обновления прямо в плагине", "Windows 10/11 64-bit · без активации"],
         tierButton: `Купить за ${PRICE}`,
         howTitle: "Как это работает",
-        how: "Выбери Stripe или PayPal и укажи email. На него придёт ключ лицензии: с ним скачай HPDG на hamloprod.org/hpdg/download и введи ключ один раз в плагине — дальше новые версии приходят через кнопку Update. Вопросы: hello@hamloprod.org.",
+        how: "Нажми «Купить», укажи email и выбери оплату картой или через PayPal. На этот email придёт ключ лицензии: с ним скачай HPDG на hamloprod.org/hpdg/download и введи ключ один раз в плагине — дальше новые версии приходят через кнопку Update. Вопросы: hello@hamloprod.org.",
         honest: "Честно: HPDG — бета. Делай бэкапы проектов и пиши нам об ошибках (версия HPDG, Windows, DAW, жанр, стиль, BPM, Seed и шаги).",
         faqTitle: "Частые вопросы",
         faq: [
@@ -405,7 +405,7 @@ export default async function SectorVstPage({ params }: { params: Promise<{ loca
         tierIncludes: ["VST3 plugin and 1147 factory samples (one ~160 MB installer)", "License key by email — updates right in the plugin", "Windows 10/11 64-bit · no activation"],
         tierButton: `Buy for ${PRICE}`,
         howTitle: "How it works",
-        how: "Choose Stripe or PayPal and enter your email. Your license key arrives there: download HPDG at hamloprod.org/hpdg/download and enter the key once in the plugin — new versions then arrive through its Update button. Questions: hello@hamloprod.org.",
+        how: "Press Buy, enter your email and pay by card or with PayPal. Your license key arrives at that email: download HPDG at hamloprod.org/hpdg/download and enter the key once in the plugin — new versions then arrive through its Update button. Questions: hello@hamloprod.org.",
         honest: "Honest note: HPDG is in beta. Keep backups of your projects and tell us about bugs (HPDG version, Windows, DAW, genre, style, BPM, Seed and the steps).",
         faqTitle: "FAQ",
         faq: [
@@ -710,10 +710,13 @@ export default async function SectorVstPage({ params }: { params: Promise<{ loca
               <ul>
                 {t.tierIncludes.map((item) => <li key={item}>{item}</li>)}
               </ul>
-              <a className={styles.tierButton} href={buyHref} target="_blank" rel="noreferrer">
-                {t.tierButton}<span aria-hidden="true">↗</span>
-              </a>
-              {(await canUsePayPal()) ? <PayPalProductButton sandbox={process.env.PAYPAL_MODE?.trim() === "sandbox"} product="hpdg" locale={locale} className={styles.tierButton} /> : null}
+              <HpdgBuyButton
+                locale={locale}
+                label={t.tierButton}
+                stripeHref={buyHref}
+                paypal={(await canUsePayPal()) ? (process.env.PAYPAL_MODE?.trim() === "sandbox" ? "sandbox" : "live") : null}
+                className={styles.tierButton}
+              />
             </div>
           </article>
         </div>

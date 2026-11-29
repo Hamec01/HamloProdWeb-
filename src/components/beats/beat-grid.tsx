@@ -38,7 +38,7 @@ export async function BeatGrid({
       : [];
   const stripeBeats = new Set(readyIds.map((row) => row.id));
   return (
-    <div className="grid gap-3 xl:grid-cols-2">
+    <div className="grid gap-2" data-beat-list>
       {beats.map((beat) => (
         <BeatCard
           key={beat.id}

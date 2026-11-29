@@ -5,7 +5,6 @@ import { currentAuthHref } from "@/lib/navigation/sections";
 import { useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { StripePurchaseOption } from "./stripe-purchase-option";
 import type { StripeUnavailableReason } from "@/lib/checkout/stripe-availability";
 
 export function BeatInquiryActions({
@@ -47,6 +46,10 @@ export function BeatInquiryActions({
         }).format(manualAmount);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [choosingProvider, setChoosingProvider] = useState(false);
+  const ru = locale === "ru";
+  const onlineAvailable = stripeAvailable || paypalAvailable;
+  const usdPrice = priceUsd !== undefined && priceUsd > 0 ? `$${priceUsd}` : "";
   async function open(reserve: boolean) {
     chooser.current?.close();
     if (!isAuthenticated) {
@@ -125,13 +128,14 @@ export function BeatInquiryActions({
       {!compact ? (
         <p className="text-xs leading-5 text-stone-300">
           {locale === "ru"
-            ? "Нажмите «Купить бит», чтобы выбрать Stripe, PayPal, оплату через продавца или бронь."
-            : "Choose Buy beat for Stripe, PayPal, payment through the producer or a reservation."}
+            ? "Нажмите «Купить бит», чтобы оплатить картой, через PayPal, в рублях или тенге, либо забронировать бит."
+            : "Choose Buy beat to pay by card, with PayPal, in rubles or tenge, or to reserve the beat."}
         </p>
       ) : null}
       <dialog
         ref={chooser}
         aria-labelledby={headingId}
+        onClose={() => setChoosingProvider(false)}
         onClick={(event) => {
           if (event.target === event.currentTarget) chooser.current?.close();
         }}
@@ -157,45 +161,83 @@ export function BeatInquiryActions({
           </div>
           <section className="space-y-3 border border-amber-900/70 p-4">
             <h3 className="text-lg">
-              {locale === "ru"
-                ? "Картой через Stripe"
-                : "Card payment with Stripe"}
+              {ru ? "Картой или PayPal" : "Card or PayPal"}
+              {usdPrice ? ` · ${usdPrice}` : ""}
             </h3>
             <p className="text-xs leading-5 text-stone-300">
-              {locale === "ru"
-                ? "Оплата в USD. После подтверждения оплаты PDF, файл бита и 25 поинтов появятся в кабинете."
-                : "Pay in USD. Your PDF, beat file and 25 points appear in your account after payment."}
+              {ru
+                ? "Оплата в USD. После оплаты PDF-договор, файл бита и 25 поинтов появятся в личном кабинете."
+                : "Pay in USD. Your PDF agreement, beat file and 25 points appear in your account after payment."}
             </p>
-            <StripePurchaseOption
-              href={`/checkout/${encodeURIComponent(beatSlug)}?payment=stripe`}
-              priceUsd={priceUsd}
-              available={stripeAvailable}
-              reason={stripeUnavailableReason}
-              locale={locale}
-            />
-          </section>
-          <section className="space-y-3 border border-amber-900/70 p-4">
-            <h3 className="text-lg">PayPal</h3>
-            <p className="text-xs leading-5 text-stone-300">{locale === "ru" ? "Оплата напрямую через PayPal в USD. После подтверждения оплаты PDF, файл бита и 25 поинтов появятся в кабинете." : "Pay directly with PayPal in USD. Your PDF, beat file and 25 points appear in your account after payment confirmation."}</p>
-            <StripePurchaseOption provider="PayPal" href={`/checkout/${encodeURIComponent(beatSlug)}?payment=paypal`} priceUsd={priceUsd} available={paypalAvailable} reason={paypalUnavailableReason} locale={locale} />
+            {!choosingProvider ? (
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  disabled={!onlineAvailable}
+                  onClick={() => setChoosingProvider(true)}
+                  className={
+                    onlineAvailable
+                      ? "inline-flex min-h-11 items-center justify-center border border-amber-500 bg-amber-950/30 px-5 py-2 text-sm text-amber-100"
+                      : "inline-flex min-h-11 cursor-not-allowed items-center justify-center border border-stone-600 bg-stone-900/60 px-5 py-2 text-sm text-stone-400"
+                  }
+                >
+                  {ru ? "Купить" : "Buy"}
+                  {usdPrice ? ` · ${usdPrice}` : ""}
+                </button>
+                {!onlineAvailable ? (
+                  <p className="max-w-lg text-xs leading-5 text-stone-300" role="status">
+                    {unavailableText(stripeUnavailableReason ?? paypalUnavailableReason, ru)}
+                  </p>
+                ) : null}
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <p className="text-sm text-stone-200">
+                  {ru ? "Выберите способ оплаты:" : "Choose a payment method:"}
+                </p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <ProviderLink
+                    href={`/checkout/${encodeURIComponent(beatSlug)}?payment=stripe`}
+                    available={stripeAvailable}
+                    title={ru ? "Карта" : "Card"}
+                    note={stripeAvailable ? "Stripe" : ru ? "Временно недоступна" : "Temporarily unavailable"}
+                  />
+                  <ProviderLink
+                    href={`/checkout/${encodeURIComponent(beatSlug)}?payment=paypal`}
+                    available={paypalAvailable}
+                    title="PayPal"
+                    note={paypalAvailable ? "" : ru ? "Временно недоступен" : "Temporarily unavailable"}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setChoosingProvider(false)}
+                  className="min-h-11 text-xs text-stone-400 underline underline-offset-4"
+                >
+                  {ru ? "← Назад" : "← Back"}
+                </button>
+              </div>
+            )}
           </section>
           <section className="space-y-3 border border-stone-700 p-4">
             <h3 className="text-lg">
-              {locale === "ru" ? "РФ / ЮMoney" : "Russia / RUB"}
-              {manualPrice ? ` · ${manualPrice}` : ""}
+              {ru
+                ? "Рубли, белорусские рубли, тенге"
+                : "Rubles, Belarusian rubles, tenge"}
             </h3>
+            {manualPrice ? (
+              <p className="text-sm text-stone-200">{manualPrice}</p>
+            ) : null}
             <p className="text-xs leading-5 text-stone-300">
-              {locale === "ru"
-                ? "Заполните данные для лицензии и проверьте договор. Затем откройте оплату по ссылке. После проверки денег продавцом вы получите PDF, файл бита и 25 поинтов."
-                : "Enter your license details and review the agreement, then open the RUB payment link. Once the producer confirms payment, your account receives the PDF, beat file and 25 points."}
+              {ru
+                ? "Заполните данные для лицензии и проверьте договор, затем оплатите по ссылке. Когда продавец подтвердит оплату, PDF-договор, файл бита и 25 поинтов появятся в личном кабинете."
+                : "Enter your license details and review the agreement, then pay via the payment link. Once the producer confirms payment, your PDF agreement, beat file and 25 points appear in your account."}
             </p>
             <Link
               href={`/checkout/${encodeURIComponent(beatSlug)}?payment=ru`}
               className="inline-flex min-h-11 items-center border border-amber-700 bg-amber-950/20 px-4 py-2 text-sm"
             >
-              {locale === "ru"
-                ? "Купить бит через сайт"
-                : "Buy through the site"}
+              {ru ? "Купить через сайт" : "Buy through the site"}
             </Link>
           </section>
           <button
@@ -215,4 +257,57 @@ export function BeatInquiryActions({
       ) : null}
     </div>
   );
+}
+
+function ProviderLink({
+  href,
+  available,
+  title,
+  note,
+}: {
+  href: string;
+  available: boolean;
+  title: string;
+  note: string;
+}) {
+  const style =
+    "flex min-h-12 items-center justify-between gap-3 border px-4 py-3 text-sm";
+  const inner = (
+    <>
+      <span>{title}</span>
+      {note ? <span className="text-xs text-stone-400">{note}</span> : null}
+    </>
+  );
+  return available ? (
+    <Link
+      href={href}
+      className={`${style} border-amber-500 bg-amber-950/30 text-amber-100 hover:bg-amber-900/30`}
+    >
+      {inner}
+    </Link>
+  ) : (
+    <span
+      aria-disabled="true"
+      className={`${style} cursor-not-allowed border-stone-700 bg-stone-900/60 text-stone-500`}
+    >
+      {inner}
+    </span>
+  );
+}
+
+function unavailableText(
+  reason: StripeUnavailableReason | null | undefined,
+  ru: boolean,
+) {
+  if (reason === "file")
+    return ru
+      ? "Файл бита для автоматической выдачи ещё готовится. Пока можно написать продавцу или забронировать бит."
+      : "The beat file is being prepared for automatic delivery. You can message the producer or reserve the beat.";
+  if (reason === "price")
+    return ru
+      ? "Цена в USD пока уточняется. Напишите продавцу."
+      : "The USD price is being confirmed. Please message the producer.";
+  return ru
+    ? "Онлайн-оплата временно недоступна. Можно договориться с продавцом в переписке."
+    : "Online payment is temporarily unavailable. You can arrange payment with the producer through messages.";
 }

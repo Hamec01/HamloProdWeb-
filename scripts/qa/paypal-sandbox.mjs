@@ -81,17 +81,23 @@ try {
     else void r.continue();
   });
   await page.goto(`${base}/ru/vst/hpdg`, { waitUntil: "networkidle0" });
+  const buy = await page.evaluateHandle(() =>
+    [...document.querySelectorAll("#support button")].find((e) =>
+      e.textContent.includes("Купить за"),
+    ),
+  );
+  assert.ok(buy.asElement());
+  await buy.asElement().click();
+  await page.type('dialog[open] input[type="email"]', admin.email);
   const button = await page.evaluateHandle(() =>
-    [...document.querySelectorAll("button")].find((e) =>
+    [...document.querySelectorAll("dialog[open] button")].find((e) =>
       e.textContent.includes("Sandbox (тест)"),
     ),
   );
   assert.ok(button.asElement());
-  await button.asElement().click();
-  await page.type('dialog[open] input[type="email"]', admin.email);
   await Promise.all([
     page.waitForNavigation({ waitUntil: "domcontentloaded" }),
-    page.click('dialog[open] button[type="submit"]'),
+    button.asElement().click(),
   ]);
   const payment = await db.payPalPayment.findFirstOrThrow({
     where: { email: admin.email },

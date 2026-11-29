@@ -96,8 +96,8 @@ export function RuPaymentButton({
                 ? "Обработка…"
                 : "Processing…"
               : ru
-                ? "Открыть оплату РФ / ЮMoney"
-                : "Open Russia / RUB payment"}
+                ? "Перейти к оплате в рублях"
+                : "Open the ruble payment"}
           </button>
           <p className="text-sm leading-6 text-stone-300">
             {ru

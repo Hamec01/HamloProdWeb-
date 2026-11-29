@@ -98,11 +98,11 @@ try {
   const guest = await pageFor();
   const email = `paypal-browser-${tag}@example.invalid`;
   await guest.goto(`${base}/ru/vst/hpdg`, { waitUntil: "networkidle0" });
-  await clickText(guest, "Купить через PayPal");
+  await clickText(guest, "Купить за");
   await guest.type('dialog[open] input[type="email"]', email);
   await Promise.all([
     guest.waitForNavigation({ waitUntil: "domcontentloaded" }),
-    clickText(guest, "Перейти в PayPal", "dialog[open] button"),
+    clickText(guest, "PayPal", "dialog[open] button"),
   ]);
   assert.ok(guest.url().startsWith("https://www.paypal.com/checkoutnow"));
   let hp = await db.payPalPayment.findFirstOrThrow({
@@ -134,7 +134,8 @@ try {
   );
   await guest.goto(`${base}/ru/vst/hpdg808`, { waitUntil: "networkidle0" });
   assert.ok(await guest.$('a[href*="support"]'));
-  await clickText(guest, "На чай через PayPal");
+  await clickText(guest, "Оставить на чай");
+  await clickText(guest, "PayPal", "dialog[open] button");
   await Promise.all([
     guest.waitForNavigation({ waitUntil: "domcontentloaded" }),
     clickText(guest, "Перейти в PayPal", "dialog[open] button"),
@@ -191,10 +192,11 @@ try {
   await clickText(page, "Купить бит");
   assert.ok(
     await page.$eval("dialog[open]", (el) =>
-      el.textContent.includes("Купить через Stripe"),
+      el.textContent.includes("Картой или PayPal"),
     ),
   );
   assert.ok(await page.$('dialog[open] a[href$="payment=ru"]'));
+  await clickText(page, "Купить ·", "dialog[open] button");
   await Promise.all([
     page.waitForNavigation({ waitUntil: "networkidle0" }),
     page.click('dialog[open] a[href$="payment=paypal"]'),
