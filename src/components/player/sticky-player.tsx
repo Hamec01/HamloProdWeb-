@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TrackFavoriteButton } from "@/components/tracks/track-favorite-button";
-import { fetchTrackStreamUrl } from "@/lib/audio/fetch-track-stream-url";
+import { fetchTrackStreamUrl, invalidateTrackStreamUrl } from "@/lib/audio/fetch-track-stream-url";
 import { dictionary, type Locale } from "@/lib/i18n";
 import styles from "./sticky-player.module.css";
 import { usePlayerStore } from "@/store/player-store";
@@ -73,6 +73,9 @@ export function StickyPlayer({ locale }: { locale: Locale }) {
   const tagAudioRef = useRef<HTMLAudioElement | null>(null);
   const lastTagSlotRef = useRef(0);
   const playAttemptRef = useRef(0);
+  const loadedSrcRef = useRef("");
+  const isSwitchingRef = useRef(false);
+  const retriedTrackIdRef = useRef<string | null>(null);
   const queue = usePlayerStore((state) => state.queue);
   const sectionQueue = usePlayerStore((state) => state.sectionQueue);
   const currentTrack = usePlayerStore((state) => state.currentTrack);
@@ -82,6 +85,7 @@ export function StickyPlayer({ locale }: { locale: Locale }) {
   const stop = usePlayerStore((state) => state.stop);
   const togglePlayback = usePlayerStore((state) => state.togglePlayback);
   const syncPlayback = usePlayerStore((state) => state.syncPlayback);
+  const updateTrackPreviewUrl = usePlayerStore((state) => state.updateTrackPreviewUrl);
   const repeatMode = usePlayerStore((state) => state.repeatMode);
   const shuffle = usePlayerStore((state) => state.shuffle);
   const cycleRepeat = usePlayerStore((state) => state.cycleRepeat);
@@ -155,48 +159,40 @@ export function StickyPlayer({ locale }: { locale: Locale }) {
     setFavoritesQueue(uniqueById);
   }, [favoriteTrackIds, queue, sectionQueue, setFavoritesQueue]);
 
+  const currentTrackId = currentTrack?.id ?? null;
+  const currentTrackKind = currentTrack?.kind ?? null;
+  const currentTrackPreviewUrl = currentTrack?.previewUrl ?? "";
+
   useEffect(() => {
     if (
-      !currentTrack ||
-      currentTrack.kind !== "track" ||
-      currentTrack.previewUrl ||
-      !queue.length
+      !currentTrackId ||
+      currentTrackKind !== "track" ||
+      currentTrackPreviewUrl ||
+      !isPlaying
     ) {
       return;
     }
 
     let cancelled = false;
 
-    const hydrateTrackQueue = async () => {
+    const resolveCurrentTrack = async () => {
       setIsResolvingQueue(true);
+      setAudioError(false);
 
       try {
-        const resolvedQueue = await Promise.all(
-          queue.map(async (track) => {
-            if (track.kind !== "track" || track.previewUrl) {
-              return track;
-            }
-
-            const previewUrl = await fetchTrackStreamUrl(track.id);
-            return {
-              ...track,
-              previewUrl,
-            };
-          }),
-        );
+        const previewUrl = await fetchTrackStreamUrl(currentTrackId);
 
         if (cancelled) {
           return;
         }
 
-        const resolvedCurrentTrack =
-          resolvedQueue.find((track) => track.id === currentTrack.id) ?? null;
-        if (!resolvedCurrentTrack?.previewUrl) {
+        if (!previewUrl) {
+          setAudioError(true);
           syncPlayback(false);
           return;
         }
 
-        usePlayerStore.getState().play(resolvedCurrentTrack, resolvedQueue);
+        updateTrackPreviewUrl(currentTrackId, previewUrl);
       } finally {
         if (!cancelled) {
           setIsResolvingQueue(false);
@@ -204,12 +200,19 @@ export function StickyPlayer({ locale }: { locale: Locale }) {
       }
     };
 
-    void hydrateTrackQueue();
+    void resolveCurrentTrack();
 
     return () => {
       cancelled = true;
     };
-  }, [currentTrack, queue, syncPlayback]);
+  }, [
+    currentTrackId,
+    currentTrackKind,
+    currentTrackPreviewUrl,
+    isPlaying,
+    syncPlayback,
+    updateTrackPreviewUrl,
+  ]);
 
   useEffect(() => {
     if (pathSection === "ham") {
@@ -291,18 +294,63 @@ export function StickyPlayer({ locale }: { locale: Locale }) {
       }
     };
     const handlePause = () => {
-      // load() pauses the previous source while a new track is being selected.
-      if (audio.readyState > 0) syncPlayback(false);
+      setIsBuffering(false);
+      // Assigning a new src pauses the previous source while switching tracks.
+      if (isSwitchingRef.current || audio.ended) return;
+      syncPlayback(false);
     };
-    const handlePlay = () => syncPlayback(true);
+    const handlePlay = () => {
+      isSwitchingRef.current = false;
+      syncPlayback(true);
+    };
     const handleLoadedMetadata = () => setDuration(audio.duration || 0);
     const handleLoading = () => {
       setIsBuffering(true);
       setAudioError(false);
     };
-    const handleReady = () => setIsBuffering(false);
-    const handleError = () => {
+    const handleReady = () => {
+      isSwitchingRef.current = false;
       setIsBuffering(false);
+    };
+    const handleError = () => {
+      if (!loadedSrcRef.current) {
+        return;
+      }
+
+      setIsBuffering(false);
+      isSwitchingRef.current = false;
+
+      if (
+        currentTrack &&
+        currentTrack.kind === "track" &&
+        retriedTrackIdRef.current !== currentTrack.id
+      ) {
+        const failedTrackId = currentTrack.id;
+        retriedTrackIdRef.current = failedTrackId;
+        invalidateTrackStreamUrl(failedTrackId);
+        setIsResolvingQueue(true);
+        setAudioError(false);
+
+        void fetchTrackStreamUrl(failedTrackId, { forceRefresh: true })
+          .then((freshUrl) => {
+            if (usePlayerStore.getState().currentTrack?.id !== failedTrackId) {
+              return;
+            }
+
+            if (freshUrl) {
+              loadedSrcRef.current = "";
+              updateTrackPreviewUrl(failedTrackId, freshUrl);
+            } else {
+              setAudioError(true);
+              syncPlayback(false);
+            }
+          })
+          .finally(() => {
+            setIsResolvingQueue(false);
+          });
+        return;
+      }
+
       setAudioError(true);
       syncPlayback(false);
     };
@@ -330,7 +378,14 @@ export function StickyPlayer({ locale }: { locale: Locale }) {
       audio.removeEventListener("canplay", handleReady);
       audio.removeEventListener("error", handleError);
     };
-  }, [currentTrack, next, syncPlayback, tagAudioUrl, tagIntervalSeconds]);
+  }, [
+    currentTrack,
+    next,
+    syncPlayback,
+    tagAudioUrl,
+    tagIntervalSeconds,
+    updateTrackPreviewUrl,
+  ]);
 
   useEffect(() => {
     const attempt = ++playAttemptRef.current;
@@ -340,9 +395,14 @@ export function StickyPlayer({ locale }: { locale: Locale }) {
     }
 
     if (!currentTrack) {
+      isSwitchingRef.current = true;
       audio.pause();
       audio.removeAttribute("src");
+      audio.load();
+      loadedSrcRef.current = "";
+      retriedTrackIdRef.current = null;
       lastTagSlotRef.current = 0;
+      isSwitchingRef.current = false;
       requestAnimationFrame(() => {
         setCurrentTime(0);
         setDuration(0);
@@ -353,9 +413,26 @@ export function StickyPlayer({ locale }: { locale: Locale }) {
     }
 
     if (!currentTrack.previewUrl) {
+      isSwitchingRef.current = true;
       audio.pause();
-      syncPlayback(false);
+      loadedSrcRef.current = "";
       lastTagSlotRef.current = 0;
+      isSwitchingRef.current = false;
+
+      if (currentTrack.kind === "track") {
+        // Track signed URL is resolved lazily by the effect above when isPlaying is true.
+        requestAnimationFrame(() => {
+          setCurrentTime(0);
+          setDuration(0);
+          setIsBuffering(false);
+          if (isPlaying) {
+            setAudioError(false);
+          }
+        });
+        return;
+      }
+
+      syncPlayback(false);
       requestAnimationFrame(() => {
         setCurrentTime(0);
         setDuration(0);
@@ -365,14 +442,14 @@ export function StickyPlayer({ locale }: { locale: Locale }) {
       return;
     }
 
-    if (
-      audio.src !==
-        new URL(currentTrack.previewUrl, window.location.href).href ||
-      audio.error
-    ) {
+    if (loadedSrcRef.current !== currentTrack.previewUrl || audio.error) {
+      isSwitchingRef.current = true;
       audio.src = currentTrack.previewUrl;
-      audio.load();
+      loadedSrcRef.current = currentTrack.previewUrl;
       lastTagSlotRef.current = 0;
+      if (retriedTrackIdRef.current && retriedTrackIdRef.current !== currentTrack.id) {
+        retriedTrackIdRef.current = null;
+      }
       requestAnimationFrame(() => {
         setCurrentTime(0);
         setDuration(0);
@@ -381,18 +458,41 @@ export function StickyPlayer({ locale }: { locale: Locale }) {
     }
 
     if (isPlaying) {
-      void audio.play().catch((error: unknown) => {
-        if (
-          playAttemptRef.current !== attempt ||
-          (error instanceof DOMException && error.name === "AbortError")
-        )
-          return;
-        setIsBuffering(false);
-        setAudioError(true);
-        syncPlayback(false);
-      });
+      if (audio.readyState < 3) {
+        requestAnimationFrame(() => {
+          setIsBuffering(true);
+        });
+      }
+
+      void audio
+        .play()
+        .then(() => {
+          if (playAttemptRef.current === attempt) {
+            isSwitchingRef.current = false;
+          }
+        })
+        .catch((error: unknown) => {
+          if (playAttemptRef.current !== attempt) {
+            return;
+          }
+
+          isSwitchingRef.current = false;
+          setIsBuffering(false);
+
+          const errorName = error instanceof Error ? error.name : "";
+          if (errorName === "AbortError") {
+            return;
+          }
+
+          setAudioError(true);
+          syncPlayback(false);
+        });
     } else {
+      isSwitchingRef.current = false;
       audio.pause();
+      requestAnimationFrame(() => {
+        setIsBuffering(false);
+      });
     }
   }, [currentTrack, isPlaying, syncPlayback]);
 

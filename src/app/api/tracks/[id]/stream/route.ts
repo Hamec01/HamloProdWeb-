@@ -3,6 +3,15 @@ import { prisma } from "@/lib/db/client";
 import { ContaboS3Storage } from "@/lib/storage/contabo-s3-storage";
 import { getS3Config } from "@/lib/storage/config";
 
+let cachedStorage: ContaboS3Storage | null = null;
+
+function getStorage(): ContaboS3Storage {
+  if (!cachedStorage) {
+    cachedStorage = new ContaboS3Storage(getS3Config());
+  }
+  return cachedStorage;
+}
+
 function errorResponse(message: string, status: number) {
   return NextResponse.json({ error: message }, { status });
 }
@@ -18,12 +27,12 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   }
 
   try {
-    const storage = new ContaboS3Storage(getS3Config());
+    const storage = getStorage();
     const signed = await storage.createSignedDownloadUrl(
       { visibility: "private", key: track.audioKey },
       { expiresInSeconds: 900 },
     );
-    return NextResponse.json({ url: signed.url });
+    return NextResponse.json({ url: signed.url, expiresAt: signed.expiresAt });
   } catch (error) {
     console.error("[track-stream] failed to sign audio", {
       trackId: id,

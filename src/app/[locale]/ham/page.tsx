@@ -70,11 +70,13 @@ export default async function SectorHamPage({ params }: { params: Promise<{ loca
   const hamQueueMap = new Map<string, PlayerTrack>();
 
   for (const track of singlesOnly) {
+    if (!track.mp3FilePath) continue;
     hamQueueMap.set(track.id, toHamQueueTrack(track));
   }
 
   for (const release of sortedReleases) {
     for (const track of release.tracks) {
+      if (!track.mp3FilePath) continue;
       hamQueueMap.set(
         track.id,
         toHamQueueTrack({

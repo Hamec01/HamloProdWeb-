@@ -26,17 +26,19 @@ export default async function ArtistPage({
 
   const releases = await getArtistReleases(artist.id, artist.artistName);
 
-  // Build player queue from all release tracks
+  // Build player queue from all playable release tracks (signed URLs resolve lazily on play)
   const queue: PlayerQueueItem[] = releases.flatMap((release) =>
-    release.tracks.map((track) => ({
-      id: track.id,
-      title: track.title,
-      slug: track.slug,
-      previewUrl: track.mp3FilePath ?? "",
-      kind: "track" as const,
-      artistName: release.artistName,
-    }))
-  ).filter((t) => Boolean(t.previewUrl));
+    release.tracks
+      .filter((track) => Boolean(track.mp3FilePath))
+      .map((track) => ({
+        id: track.id,
+        title: track.title,
+        slug: track.slug,
+        previewUrl: "",
+        kind: "track" as const,
+        artistName: release.artistName,
+      }))
+  );
 
   return (
     <>

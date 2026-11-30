@@ -49,10 +49,22 @@ type PlayerStore = {
   setShuffle: (value: boolean) => void;
   setFavoritesQueue: (queue: PlayerQueueItem[]) => void;
   loadQueue: (queue: PlayerQueueItem[], section: PlayerSection) => void;
+  updateTrackPreviewUrl: (trackId: string, previewUrl: string) => void;
   next: () => void;
   previous: () => void;
   reset: () => void;
 };
+
+function stripTrackSignedUrl(track: PlayerTrack): PlayerTrack {
+  if (track.kind === "track" && track.previewUrl) {
+    return { ...track, previewUrl: "" };
+  }
+  return track;
+}
+
+function stripTrackSignedUrls(queue: PlayerQueueItem[]): PlayerQueueItem[] {
+  return queue.map(stripTrackSignedUrl);
+}
 
 function inferSection(track?: PlayerTrack | null): PlayerSection | null {
   if (!track) {
@@ -210,6 +222,21 @@ export const usePlayerStore = create<PlayerStore>()(
             : queue[0] ?? null,
           // isPlaying NOT changed — no auto-start
         })),
+      updateTrackPreviewUrl: (trackId, previewUrl) =>
+        set((state) => {
+          const patchItem = (item: PlayerQueueItem) =>
+            item.id === trackId ? { ...item, previewUrl } : item;
+
+          return {
+            currentTrack:
+              state.currentTrack?.id === trackId
+                ? { ...state.currentTrack, previewUrl }
+                : state.currentTrack,
+            queue: state.queue.map(patchItem),
+            sectionQueue: state.sectionQueue.map(patchItem),
+            favoritesQueue: state.favoritesQueue.map(patchItem),
+          };
+        }),
       next: () => {
         const { queue, currentIndex, repeatMode, shuffle } = get();
         if (!queue.length) return;
@@ -263,16 +290,36 @@ export const usePlayerStore = create<PlayerStore>()(
     {
       name: "hamloprod-player",
       partialize: (state) => ({
-        sectionQueue: state.sectionQueue,
-        queue: state.queue,
-        favoritesQueue: state.favoritesQueue,
+        sectionQueue: stripTrackSignedUrls(state.sectionQueue),
+        queue: stripTrackSignedUrls(state.queue),
+        favoritesQueue: stripTrackSignedUrls(state.favoritesQueue),
         currentIndex: state.currentIndex,
-        currentTrack: state.currentTrack,
+        currentTrack: state.currentTrack ? stripTrackSignedUrl(state.currentTrack) : null,
         section: state.section,
         repeatMode: state.repeatMode,
         shuffle: state.shuffle,
         // isPlaying is intentionally NOT persisted — no auto-start on page load
       }),
+      merge: (persistedState, currentState) => {
+        const persisted = (persistedState ?? {}) as Partial<PlayerStore>;
+        return {
+          ...currentState,
+          ...persisted,
+          sectionQueue: Array.isArray(persisted.sectionQueue)
+            ? stripTrackSignedUrls(persisted.sectionQueue)
+            : currentState.sectionQueue,
+          queue: Array.isArray(persisted.queue)
+            ? stripTrackSignedUrls(persisted.queue)
+            : currentState.queue,
+          favoritesQueue: Array.isArray(persisted.favoritesQueue)
+            ? stripTrackSignedUrls(persisted.favoritesQueue)
+            : currentState.favoritesQueue,
+          currentTrack: persisted.currentTrack
+            ? stripTrackSignedUrl(persisted.currentTrack)
+            : currentState.currentTrack,
+          isPlaying: false,
+        };
+      },
     },
   ),
 );

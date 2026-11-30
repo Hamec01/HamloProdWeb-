@@ -56,20 +56,21 @@ export function PlayTrackButton({
 
     setIsLoading(true);
     try {
-      // Fetch stream URLs for all tracks in the queue that have an mp3
-      const playerItems = await Promise.all(
-        trackQueue.map(async (t): Promise<PlayerTrack> => {
-          const url = t.hasMp3 ? await fetchTrackStreamUrl(t.id) : "";
-          return {
-            id: t.id,
-            title: t.title,
-            slug: t.slug,
-            previewUrl: url,
-            kind: "track",
-            artistName: t.artistName,
-          };
-        }),
-      );
+      // Only sign the clicked track immediately; other queue items resolve lazily on switch.
+      const url = await fetchTrackStreamUrl(trackId);
+      if (!url) {
+        return;
+      }
+
+      const playableQueue = trackQueue.filter((item) => item.hasMp3 || item.id === trackId);
+      const playerItems: PlayerTrack[] = playableQueue.map((item) => ({
+        id: item.id,
+        title: item.title,
+        slug: item.slug,
+        previewUrl: item.id === trackId ? url : "",
+        kind: "track",
+        artistName: item.artistName,
+      }));
 
       const startIndex = playerItems.findIndex((i) => i.id === trackId);
       const target = playerItems[startIndex >= 0 ? startIndex : 0];

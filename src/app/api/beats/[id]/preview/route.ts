@@ -6,6 +6,15 @@ import { getS3Config } from "@/lib/storage/config";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+let cachedStorage: ContaboS3Storage | null = null;
+
+function getStorage(): ContaboS3Storage {
+  if (!cachedStorage) {
+    cachedStorage = new ContaboS3Storage(getS3Config());
+  }
+  return cachedStorage;
+}
+
 function error(status: number) {
   return Response.json({ error: "Audio is temporarily unavailable." }, { status, headers: { "Cache-Control": "no-store" } });
 }
@@ -21,7 +30,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       select: { previewKey: true },
     });
     if (!beat?.previewKey) return error(404);
-    const storage = new ContaboS3Storage(getS3Config());
+    const storage = getStorage();
     const { url } = await storage.createSignedDownloadUrl({ visibility: "public", key: beat.previewKey }, { expiresInSeconds: 300 });
     const upstream = await fetch(url, {
       headers: range ? { Range: range } : {},
@@ -33,7 +42,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     if (!upstream.ok || !upstream.body) { await upstream.body?.cancel(); return error(503); }
     const headers = new Headers({
       "Content-Type": "audio/mpeg", "Accept-Ranges": "bytes",
-      "Content-Disposition": "inline", "Cache-Control": "private, no-store",
+      "Content-Disposition": "inline", "Cache-Control": "private, max-age=300",
     });
     for (const name of ["content-length", "content-range", "etag", "last-modified"]) {
       const value = upstream.headers.get(name);
