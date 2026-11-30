@@ -11,9 +11,21 @@ import { BEATS_PER_PAGE, CAROUSEL_BEATS, beatPagination, type BeatReactionStats 
  * their own page (buyer links, receipts) but never appear in the list, count or picks. */
 const publicWhere = { publishedAt: { not: null }, status: { in: ["available", "reserved"] } } satisfies Prisma.BeatWhereInput;
 
-export async function getBeatCatalog(rawPage?: string, genre?: BeatGenre, query?: string) {
+export async function getBeatCatalog(
+  rawPage?: string,
+  genre?: BeatGenre,
+  query?: string,
+  likedUserId?: string | null,
+) {
   await releaseExpiredReservations();
-  const where = { ...publicWhere, ...(genre ? { genre } : {}), ...beatSearchWhere(query) };
+  const where: Prisma.BeatWhereInput = {
+    ...publicWhere,
+    ...(genre ? { genre } : {}),
+    ...beatSearchWhere(query),
+    ...(likedUserId
+      ? { reactions: { some: { userId: likedUserId, reaction: "like" } } }
+      : {}),
+  };
   const total = await prisma.beat.count({ where });
   const pagination = beatPagination(rawPage, total);
   const [rows, randomIds] = await Promise.all([

@@ -329,7 +329,9 @@ export default async function ProfilePage({
     sort = query.sort === "oldest" ? "oldest" : "newest";
   const where: Prisma.OrderWhereInput = {
     buyerUserId: userId,
-    status: requests ? { notIn: paidStatuses } : { in: paidStatuses },
+    status: requests
+      ? { notIn: [...paidStatuses, "cancelled"] }
+      : { in: paidStatuses },
     ...(search
       ? {
           beat: {

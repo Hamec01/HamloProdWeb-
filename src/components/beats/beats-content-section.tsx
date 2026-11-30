@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { Heart } from "lucide-react";
 import { BeatCatalogSearch } from "./beat-catalog-search";
 import { BeatGrid } from "@/components/beats/beat-grid";
 import {
@@ -23,6 +24,7 @@ type Props = {
   pages: number;
   total: number;
   genre?: BeatGenre;
+  liked?: boolean;
   query: string;
   reactions: Record<string, BeatReactionStats>;
   locale: Locale;
@@ -36,15 +38,16 @@ export function BeatsContentSection({
   pages,
   total,
   genre,
+  liked = false,
   query,
   reactions,
   locale,
   isAuthenticated,
 }: Props) {
   const carouselBeats = [...carousel, ...carousel];
-  const tabClass = (value?: BeatGenre) =>
-    `min-h-11 rounded-lg border px-3 py-2 text-sm transition-colors ${
-      genre === value
+  const tabClass = (active: boolean) =>
+    `inline-flex items-center gap-1.5 min-h-11 rounded-lg border px-3 py-2 text-sm transition-colors ${
+      active
         ? "border-amber-500 text-amber-300"
         : "border-[var(--color-line)] text-[var(--color-paper-200)] hover:border-amber-500/60 hover:text-amber-300/70"
     }`;
@@ -108,24 +111,33 @@ export function BeatsContentSection({
           <Link
             href={beatCatalogHref(1, undefined, query)}
             prefetch={false}
-            className={tabClass()}
-            aria-current={!genre ? "page" : undefined}
+            className={tabClass(!genre && !liked)}
+            aria-current={!genre && !liked ? "page" : undefined}
           >
             {locale === "ru" ? "Все" : "All"}
+          </Link>
+          <Link
+            href={beatCatalogHref(1, undefined, query, true)}
+            prefetch={false}
+            className={tabClass(liked)}
+            aria-current={liked ? "page" : undefined}
+          >
+            <Heart size={14} fill={liked ? "currentColor" : "none"} aria-hidden="true" />
+            {locale === "ru" ? "Понравившиеся" : "Liked"}
           </Link>
           {BEAT_GENRES.map((value) => (
             <Link
               key={value}
               href={beatCatalogHref(1, value, query)}
               prefetch={false}
-              className={tabClass(value)}
-              aria-current={genre === value ? "page" : undefined}
+              className={tabClass(!liked && genre === value)}
+              aria-current={!liked && genre === value ? "page" : undefined}
             >
               {getGenreLabel(value, locale)}
             </Link>
           ))}
         </nav>
-        <BeatCatalogSearch query={query} genre={genre} locale={locale} />
+        <BeatCatalogSearch query={query} genre={genre} liked={liked} locale={locale} />
       </div>
       {query ? (
         <p role="status" className="text-sm text-stone-300">
@@ -144,13 +156,30 @@ export function BeatsContentSection({
         </div>
       ) : (
         <p className="text-sm text-[var(--color-paper-400)]">
-          {locale === "ru"
-            ? query
+          {liked ? (
+            !isAuthenticated ? (
+              <>
+                {locale === "ru"
+                  ? "Войдите в аккаунт, чтобы видеть понравившиеся биты. "
+                  : "Sign in to view your liked beats. "}
+                <Link href="/auth?next=%2Fbeats%3Fliked%3D1" className="text-amber-300 underline">
+                  {locale === "ru" ? "Войти" : "Sign in"}
+                </Link>
+              </>
+            ) : locale === "ru" ? (
+              "Вы ещё не лайкнули ни одного бита. Нажмите ♥ на любом бите, чтобы добавить его сюда."
+            ) : (
+              "You have not liked any beats yet. Tap ♥ on any beat to add it here."
+            )
+          ) : locale === "ru" ? (
+            query
               ? "Биты не найдены. Попробуйте другое название или номер CASE."
               : "В этом разделе пока нет битов."
-            : query
-              ? "No beats found. Try another title or CASE number."
-              : "No beats in this section yet."}
+          ) : query ? (
+            "No beats found. Try another title or CASE number."
+          ) : (
+            "No beats in this section yet."
+          )}
         </p>
       )}
       {total > 0 ? (
@@ -170,7 +199,7 @@ export function BeatsContentSection({
             (value) => (
               <Link
                 key={value}
-                href={beatCatalogHref(value, genre, query)}
+                href={beatCatalogHref(value, genre, query, liked)}
                 prefetch={false}
                 aria-current={value === page ? "page" : undefined}
                 className={`flex h-11 min-w-11 items-center justify-center border px-3 text-sm ${value === page ? "border-amber-500 text-amber-300" : "border-[var(--color-line)] text-[var(--color-paper-200)] hover:border-amber-500/60"}`}

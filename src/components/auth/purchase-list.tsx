@@ -15,6 +15,7 @@ import {
   resolveOrderFinalPrice,
 } from "@/lib/orders/pricing";
 import type { Locale } from "@/lib/i18n";
+import { CancelRequestButton } from "./cancel-request-button";
 import styles from "./account.module.css";
 
 export type PurchaseOrder = Prisma.OrderGetPayload<{
@@ -216,22 +217,28 @@ export function PurchaseList({
                   ) : null}
                 </>
               ) : (
-                <Link
-                  href={`/orders/${order.id}`}
-                  className={`${styles.link} ${styles.primary}`}
-                >
-                  {order.status === "pending_payment"
-                    ? ru
-                      ? "Перейти к оплате"
-                      : "Continue payment"
-                    : order.status === "draft"
+                <>
+                  <Link
+                    href={`/orders/${order.id}`}
+                    className={`${styles.link} ${styles.primary}`}
+                  >
+                    {order.status === "pending_payment"
                       ? ru
-                        ? "Продолжить покупку"
-                        : "Continue purchase"
-                      : ru
-                        ? "Открыть заявку"
-                        : "View request"}
-                </Link>
+                        ? "Перейти к оплате"
+                        : "Continue payment"
+                      : order.status === "draft"
+                        ? ru
+                          ? "Продолжить покупку"
+                          : "Continue purchase"
+                        : ru
+                          ? "Открыть заявку"
+                          : "View request"}
+                  </Link>
+                  {order.status === "draft" ||
+                  order.status === "pending_payment" ? (
+                    <CancelRequestButton orderId={order.id} locale={locale} />
+                  ) : null}
+                </>
               )}
             </div>
             {paid && !file ? (

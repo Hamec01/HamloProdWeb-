@@ -5,22 +5,36 @@ import { getLocale } from "@/lib/i18n-server";
 import { localizeBeats } from "@/lib/localize-content";
 import { getBeatCatalog, getCatalogReactions } from "@/lib/beats/catalog";
 import { normalizeBeatSearch } from "@/lib/beats/search";
-import { parseBeatGenre } from "@/lib/beats/pagination";
+import { parseBeatGenre, parseBeatLiked } from "@/lib/beats/pagination";
 
 export default async function BeatsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; genre?: string; q?: string }>;
+  searchParams: Promise<{ page?: string; genre?: string; q?: string; liked?: string }>;
 }) {
   const query = await searchParams;
-  const genre = parseBeatGenre(query.genre);
+  const liked = parseBeatLiked(query.liked);
+  const genre = liked ? undefined : parseBeatGenre(query.genre);
   const search = normalizeBeatSearch(query.q);
   const locale = await getLocale();
   const t = dictionary[locale];
-  const [catalog, session] = await Promise.all([
-    getBeatCatalog(query.page, genre, search),
-    getPublicSessionState(),
-  ]);
+  const session = await getPublicSessionState();
+  const catalog =
+    liked && !session.userId
+      ? {
+          page: 1,
+          pages: 1,
+          offset: 0,
+          total: 0,
+          beats: [],
+          carousel: [],
+        }
+      : await getBeatCatalog(
+          query.page,
+          genre,
+          search,
+          liked ? session.userId : null,
+        );
   const [localizedBeats, carouselBeats, reactions] = await Promise.all([
     localizeBeats(catalog.beats, locale),
     localizeBeats(catalog.carousel, locale),
@@ -54,6 +68,7 @@ export default async function BeatsPage({
         pages={catalog.pages}
         total={catalog.total}
         genre={genre}
+        liked={liked}
         query={search}
         reactions={reactions}
         locale={locale}

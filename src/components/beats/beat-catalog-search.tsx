@@ -7,33 +7,36 @@ import { beatCatalogHref } from "@/lib/beats/pagination";
 import type { BeatGenre } from "@/lib/beats-taxonomy";
 import { normalizeBeatSearch } from "@/lib/beats/search";
 
-export function BeatCatalogSearch({ query, genre, locale }: { query: string; genre?: BeatGenre; locale: "ru" | "en" }) {
+export function BeatCatalogSearch({ query, genre, liked = false, locale }: { query: string; genre?: BeatGenre; liked?: boolean; locale: "ru" | "en" }) {
   const router = useRouter(), id = useId();
   const [pending, startTransition] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const requested = useRef(query);
   const previousGenre = useRef(genre);
+  const previousLiked = useRef(liked);
   const input = useRef<HTMLInputElement>(null);
   const ru = locale === "ru";
   useEffect(() => {
     // Preserve newer typing when a previous search response arrives. Sync Back
     // and genre navigation to the URL instead of restoring an old local query.
-    if (query !== requested.current || genre !== previousGenre.current) {
+    if (query !== requested.current || genre !== previousGenre.current || liked !== previousLiked.current) {
       if (timer.current) clearTimeout(timer.current);
       requested.current = query;
       if (input.current) input.current.value = query;
     }
     previousGenre.current = genre;
-  }, [query, genre]);
+    previousLiked.current = liked;
+  }, [query, genre, liked]);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   function search(text: string) {
     if (timer.current) clearTimeout(timer.current);
     const next = normalizeBeatSearch(text);
     requested.current = next;
-    startTransition(() => router.replace(beatCatalogHref(1, genre, next), { scroll: false }));
+    startTransition(() => router.replace(beatCatalogHref(1, genre, next, liked), { scroll: false }));
   }
   function submit(event: FormEvent) { event.preventDefault(); search(input.current?.value || ""); }
   return <form role="search" action="/beats" method="get" onSubmit={submit} className="w-full shrink-0 space-y-2 xl:w-80">
+    {liked ? <input type="hidden" name="liked" value="1" /> : null}
     {genre ? <input type="hidden" name="genre" value={genre} /> : null}
     <label htmlFor={id} className="block text-xs uppercase tracking-[0.12em] text-stone-300">{ru ? "Поиск битов" : "Search beats"}</label>
     <div className="flex min-w-0 items-center border border-stone-600 bg-black/40 focus-within:border-amber-500">

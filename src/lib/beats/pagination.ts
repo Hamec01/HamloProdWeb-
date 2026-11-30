@@ -15,8 +15,13 @@ export function beatPagination(rawPage: string | undefined, total: number) {
   return { page, pages, offset: (page - 1) * BEATS_PER_PAGE };
 }
 
-export function beatCatalogHref(page = 1, genre?: BeatGenre, query?: string) {
+export function parseBeatLiked(value: string | undefined): boolean {
+  return value === "1" || value === "true";
+}
+
+export function beatCatalogHref(page = 1, genre?: BeatGenre, query?: string, liked?: boolean) {
   const params = new URLSearchParams();
+  if (liked) params.set("liked", "1");
   if (genre) params.set("genre", genre);
   const search = normalizeBeatSearch(query);
   if (search) params.set("q", search);

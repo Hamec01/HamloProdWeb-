@@ -68,6 +68,11 @@ export function BeatLikeButton({
         .catch(() => null)) as ReactionStats | null;
       if (response.ok && payload) {
         setStats(payload);
+        window.dispatchEvent(
+          new CustomEvent("favorites:changed", {
+            detail: { beatId, isFavorite: payload.userReaction === "like" },
+          }),
+        );
       }
     } finally {
       setIsLoading(false);

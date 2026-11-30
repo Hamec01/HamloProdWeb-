@@ -16,13 +16,14 @@ import {
   SkipBack,
   SkipForward,
   Square,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TrackFavoriteButton } from "@/components/tracks/track-favorite-button";
 import { fetchTrackStreamUrl } from "@/lib/audio/fetch-track-stream-url";
 import { dictionary, type Locale } from "@/lib/i18n";
 import styles from "./sticky-player.module.css";
-import { usePlayerStore } from "@/store/player-store";
+import { usePlayerStore, type PlayerQueueItem } from "@/store/player-store";
 
 function formatSeconds(seconds: number) {
   const safe = Number.isFinite(seconds) ? seconds : 0;
@@ -89,6 +90,7 @@ export function StickyPlayer({ locale }: { locale: Locale }) {
   const setShuffle = usePlayerStore((state) => state.setShuffle);
   const playRandom = usePlayerStore((state) => state.playRandom);
   const playFavorites = usePlayerStore((state) => state.playFavorites);
+  const playTrack = usePlayerStore((state) => state.play);
   const setFavoritesQueue = usePlayerStore((state) => state.setFavoritesQueue);
   const favoritesQueue = usePlayerStore((state) => state.favoritesQueue);
   const reset = usePlayerStore((state) => state.reset);
@@ -98,6 +100,8 @@ export function StickyPlayer({ locale }: { locale: Locale }) {
   const [audioError, setAudioError] = useState(false);
   const [isResolvingQueue, setIsResolvingQueue] = useState(false);
   const [favoriteTrackIds, setFavoriteTrackIds] = useState<string[]>([]);
+  const [likedBeats, setLikedBeats] = useState<PlayerQueueItem[]>([]);
+  const [favoritesOpen, setFavoritesOpen] = useState(false);
   const [isFavoritesAuthenticated, setIsFavoritesAuthenticated] =
     useState(false);
   const tagAudioUrl = process.env.NEXT_PUBLIC_BEAT_TAG_URL ?? "";
@@ -110,18 +114,22 @@ export function StickyPlayer({ locale }: { locale: Locale }) {
       const res = await fetch("/api/favorites", { cache: "no-store" });
       if (!res.ok) {
         setFavoriteTrackIds([]);
+        setLikedBeats([]);
         setIsFavoritesAuthenticated(false);
         return;
       }
 
       const data = (await res.json()) as {
         favorites?: string[];
+        likedBeats?: PlayerQueueItem[];
         isAuthenticated?: boolean;
       };
       setFavoriteTrackIds(Array.isArray(data.favorites) ? data.favorites : []);
+      setLikedBeats(Array.isArray(data.likedBeats) ? data.likedBeats : []);
       setIsFavoritesAuthenticated(Boolean(data.isAuthenticated));
     } catch {
       setFavoriteTrackIds([]);
+      setLikedBeats([]);
       setIsFavoritesAuthenticated(false);
     }
   }, []);
@@ -141,19 +149,28 @@ export function StickyPlayer({ locale }: { locale: Locale }) {
 
   useEffect(() => {
     const sourceQueue = sectionQueue.length ? sectionQueue : queue;
-    if (!sourceQueue.length || !favoriteTrackIds.length) {
-      setFavoritesQueue([]);
-      return;
-    }
+    const trackFavorites =
+      sourceQueue.length && favoriteTrackIds.length
+        ? sourceQueue.filter(
+            (item) =>
+              item.kind === "track" && favoriteTrackIds.includes(item.id),
+          )
+        : [];
 
-    const trackFavorites = sourceQueue.filter(
-      (item) => item.kind === "track" && favoriteTrackIds.includes(item.id),
-    );
+    const combined =
+      pathSection === "beats"
+        ? likedBeats
+        : pathSection === "ham"
+          ? trackFavorites.length
+            ? trackFavorites
+            : likedBeats
+          : [...likedBeats, ...trackFavorites];
+
     const uniqueById = Array.from(
-      new Map(trackFavorites.map((item) => [item.id, item])).values(),
+      new Map(combined.map((item) => [item.id, item])).values(),
     );
     setFavoritesQueue(uniqueById);
-  }, [favoriteTrackIds, queue, sectionQueue, setFavoritesQueue]);
+  }, [favoriteTrackIds, likedBeats, pathSection, queue, sectionQueue, setFavoritesQueue]);
 
   useEffect(() => {
     if (
@@ -447,6 +464,105 @@ export function StickyPlayer({ locale }: { locale: Locale }) {
       {tagAudioUrl ? (
         <audio ref={tagAudioRef} preload="none" src={tagAudioUrl} />
       ) : null}
+      {favoritesOpen ? (
+        <div
+          role="region"
+          aria-label={locale === "ru" ? "Понравившиеся" : "Favorites"}
+          className="mx-auto max-w-7xl border-b border-[var(--color-line)] bg-[rgba(15,14,12,0.98)] px-3 py-3 md:px-4"
+        >
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-3">
+              <p className="text-xs uppercase tracking-[0.18em] text-amber-300">
+                {locale === "ru" ? "Понравившееся" : "Favorites"}
+                {favoritesQueue.length > 0 ? ` (${favoritesQueue.length})` : ""}
+              </p>
+              {favoritesQueue.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => playFavorites(favoritesQueue)}
+                  className="border border-amber-500/70 px-2.5 py-1 text-[11px] uppercase tracking-[0.14em] text-amber-200 transition-colors hover:bg-amber-500/15"
+                >
+                  {locale === "ru" ? "Воспроизвести всё" : "Play all"}
+                </button>
+              ) : null}
+            </div>
+            <button
+              type="button"
+              onClick={() => setFavoritesOpen(false)}
+              aria-label={locale === "ru" ? "Закрыть понравившиеся" : "Close favorites"}
+              className="flex h-7 w-7 items-center justify-center border border-[var(--color-line)] text-[var(--color-paper-300)] hover:text-[var(--color-paper-100)]"
+            >
+              <X size={14} />
+            </button>
+          </div>
+          {!isFavoritesAuthenticated ? (
+            <p className="text-xs text-[var(--color-paper-300)]">
+              {locale === "ru"
+                ? "Войдите в аккаунт, чтобы сохранять и слушать понравившиеся биты. "
+                : "Sign in to save and play your liked beats. "}
+              <Link href="/auth" className="text-amber-300 underline" onClick={() => setFavoritesOpen(false)}>
+                {locale === "ru" ? "Войти" : "Sign in"}
+              </Link>
+            </p>
+          ) : favoritesQueue.length === 0 ? (
+            <p className="text-xs text-[var(--color-paper-300)]">
+              {locale === "ru"
+                ? "Список пока пуст — нажмите ♥ на карточке бита, и он появится здесь."
+                : "No favorites yet — tap ♥ on any beat card and it will appear here."}
+            </p>
+          ) : (
+            <ul className="max-h-56 space-y-1 overflow-y-auto pr-1">
+              {favoritesQueue.map((item) => {
+                const isActive = currentTrack?.id === item.id;
+                const isItemPlaying = isActive && isPlaying;
+                return (
+                  <li
+                    key={item.id}
+                    className={`flex items-center justify-between gap-2 border px-2.5 py-1.5 text-xs ${
+                      isActive
+                        ? "border-amber-500/70 bg-amber-500/10 text-[var(--color-paper-100)]"
+                        : "border-[var(--color-line)]/60 bg-[rgba(255,255,255,0.02)] text-[var(--color-paper-200)]"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (isItemPlaying) {
+                          togglePlayback();
+                        } else {
+                          playTrack(item, favoritesQueue);
+                        }
+                      }}
+                      className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                    >
+                      {isItemPlaying ? (
+                        <Pause size={13} className="shrink-0 text-amber-400" />
+                      ) : (
+                        <Play size={13} className="shrink-0 text-amber-300" />
+                      )}
+                      <span className="truncate font-medium">{item.title}</span>
+                      {item.kind !== "track" && item.bpm ? (
+                        <span className="hidden shrink-0 text-[10px] uppercase tracking-[0.12em] text-[var(--color-paper-400)] sm:inline">
+                          {item.bpm} BPM{item.duration ? ` · ${item.duration}` : ""}
+                        </span>
+                      ) : null}
+                    </button>
+                    {item.kind !== "track" ? (
+                      <Link
+                        href={`/beats/${item.slug}`}
+                        onClick={() => setFavoritesOpen(false)}
+                        className="shrink-0 text-[10px] uppercase tracking-[0.14em] text-amber-300 hover:underline"
+                      >
+                        {locale === "ru" ? "Открыть" : "Open"}
+                      </Link>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      ) : null}
       <div className={styles.mini}>
         <div className={styles.track}>
           <p>{currentTrack?.title ?? t.playerReady}</p>
@@ -644,17 +760,29 @@ export function StickyPlayer({ locale }: { locale: Locale }) {
 
           {/* Play Favorites */}
           <Button
-            className="h-9 min-w-9 px-2 md:h-auto md:w-auto md:px-4"
+            className={`h-9 min-w-9 px-2 md:h-auto md:w-auto md:px-4 ${favoritesOpen ? "border-amber-500 text-amber-300" : ""}`}
             variant="ghost"
-            icon={<Heart size={14} />}
-            onClick={() => playFavorites(favoritesQueue)}
-            disabled={favoritesQueue.length === 0}
+            icon={
+              <Heart
+                size={14}
+                fill={favoritesQueue.length > 0 ? "currentColor" : "none"}
+              />
+            }
+            onClick={() => {
+              const nextOpen = !favoritesOpen;
+              setFavoritesOpen(nextOpen);
+              if (nextOpen && favoritesQueue.length > 0 && !isPlaying) {
+                playFavorites(favoritesQueue);
+              }
+            }}
+            aria-expanded={favoritesOpen}
             title={
-              locale === "ru" ? "Воспроизвести понравившееся" : "Play Favorites"
+              locale === "ru" ? "Понравившиеся биты и треки" : "Liked beats and tracks"
             }
           >
             <span className="hidden md:inline">
               {locale === "ru" ? "Понравившееся" : "Favorites"}
+              {favoritesQueue.length > 0 ? ` (${favoritesQueue.length})` : ""}
             </span>
           </Button>
 

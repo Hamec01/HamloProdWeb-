@@ -61,6 +61,11 @@ export function BeatReactionBar({ beatId, locale }: { beatId: string; locale: Lo
       const payload = (await response.json().catch(() => null)) as ReactionStats | null;
       if (response.ok && payload) {
         setStats(payload);
+        window.dispatchEvent(
+          new CustomEvent("favorites:changed", {
+            detail: { beatId, isFavorite: payload.userReaction === "like" },
+          }),
+        );
       }
     } finally {
       setIsLoading(false);

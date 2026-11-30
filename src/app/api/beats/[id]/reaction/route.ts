@@ -41,11 +41,22 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const beat = await prisma.beat.findUnique({ where: { id }, select: { id: true } });
   if (!beat) return NextResponse.json({ error: "Beat not found." }, { status: 404 });
 
-  await prisma.beatReaction.upsert({
+  const existing = await prisma.beatReaction.findUnique({
     where: { beatId_userId: { beatId: id, userId: guard.context.userId } },
-    create: { beatId: id, userId: guard.context.userId, userEmail: guard.context.email, reaction: body.reaction },
-    update: { reaction: body.reaction, userEmail: guard.context.email },
+    select: { reaction: true },
   });
+
+  if (existing?.reaction === body.reaction) {
+    await prisma.beatReaction.delete({
+      where: { beatId_userId: { beatId: id, userId: guard.context.userId } },
+    });
+  } else {
+    await prisma.beatReaction.upsert({
+      where: { beatId_userId: { beatId: id, userId: guard.context.userId } },
+      create: { beatId: id, userId: guard.context.userId, userEmail: guard.context.email, reaction: body.reaction },
+      update: { reaction: body.reaction, userEmail: guard.context.email },
+    });
+  }
 
   return NextResponse.json(await reactionStats(id, guard.context.userId));
 }
